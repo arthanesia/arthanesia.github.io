@@ -1398,6 +1398,11 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
                 else Icon(if (aiConnected) Icons.Default.CloudDone else Icons.Default.CloudOff, null, tint = if (aiConnected) Green else Gold)
             }
         }
+        Text(
+            "Privasi: Artha AI menerima ringkasan angka dan kategori transaksi. Foto struk serta deskripsi transaksi tidak dikirim.",
+            fontSize = 9.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Card(shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 conversation.forEachIndexed { index, msg ->
