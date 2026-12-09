@@ -15,8 +15,8 @@ android {
         applicationId = "id.arthanesia.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.7.3"
+        versionCode = 14
+        versionName = "0.7.4"
     }
     signingConfigs {
         create("release") {
