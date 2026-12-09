@@ -57,7 +57,7 @@ class TransactionIntelligenceTest {
         assertFalse(result.income)
         assertEquals(33_000L, result.amount)
         assertEquals("Bahan Baku", result.category)
-        assertEquals("Belanja bahan baku", result.title)
+        assertEquals("Tepung Terigu, Gula Pasir", result.title)
     }
 
     @Test
@@ -81,7 +81,23 @@ class TransactionIntelligenceTest {
         val result = TransactionIntelligence.fromReceipt(receipt)
 
         assertEquals(null, result.amount)
-        assertEquals("Belanja bahan baku", result.title)
+        assertEquals("Tepung Terigu, Gula Pasir, Susu UHT", result.title)
+    }
+
+    @Test
+    fun receiptKeepsDetectedItemNamesAndSeparatesTheGrandTotal() {
+        val receipt = """
+            TOKO MAKMUR
+            Tepung Terigu 1 KG 15.000
+            Gula Pasir 1 KG 18.000
+            TOTAL BAYAR Rp 33.000
+        """.trimIndent()
+
+        val result = TransactionIntelligence.fromReceipt(receipt)
+
+        assertEquals("Tepung Terigu, Gula Pasir", result.title)
+        assertEquals("Bahan Baku", result.category)
+        assertEquals(33_000L, result.amount)
     }
 
     @Test
