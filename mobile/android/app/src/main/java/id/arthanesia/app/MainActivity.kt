@@ -426,6 +426,26 @@ private fun ArthanesiaApp() {
         while (true) {
             delay(5 * 60 * 1000L)
             runCatching { SupabaseApi.fetchMarketData() }.onSuccess { fxMarketData = it }
+
+            val current = cloudSession ?: continue
+            val pendingDeletes = appDatabase.pendingTransactionDeletions(current.userId)
+            if (pendingDeletes.isNotEmpty()) {
+                runCatching {
+                    val active = if (current.expiresAt <= System.currentTimeMillis() / 1000 + 90) {
+                        SupabaseApi.refresh(current).also {
+                            sessionStore.save(it)
+                            cloudSession = it
+                        }
+                    } else current
+                    pendingDeletes.forEach { deletion ->
+                        SupabaseApi.deleteTransaction(active, deletion.transactionId, deletion.clientRef)
+                        appDatabase.clearPendingTransactionDeletion(deletion.transactionId, active.userId)
+                    }
+                    syncStatus = "Penghapusan offline tersinkron"
+                }.onFailure {
+                    syncStatus = "Offline · penghapusan menunggu koneksi"
+                }
+            }
         }
     }
 
