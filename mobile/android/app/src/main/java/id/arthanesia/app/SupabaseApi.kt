@@ -20,6 +20,9 @@ import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal const val TRANSACTION_SYNC_SELECT_COLUMNS =
+    "client_ref,type,amount,amount_base,currency,base_currency,exchange_rate,category,description,occurred_at"
+
 internal data class MarketData(
     val ratesPerIdr: Map<String, Double>,
     val goldIdrPerGram: Double,
@@ -293,7 +296,7 @@ internal object SupabaseApi {
 
             val response = request(
                 "GET",
-                "/rest/v1/transactions?select=client_ref,type,amount,category,description,occurred_at&order=occurred_at.asc",
+                "/rest/v1/transactions?select=$TRANSACTION_SYNC_SELECT_COLUMNS&order=occurred_at.asc",
                 bearer = session.accessToken
             )
             if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body, "Data cloud belum dapat dibaca."))
