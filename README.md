@@ -86,7 +86,7 @@ Edge Function source files (deployment status must be revalidated after the proj
 ## Remaining owner setup for full production operation
 
 1. **First admin account:** create/register the intended admin user through the web app or Android app, then provision `app_metadata.role = 'admin'` for that exact user from the Supabase SQL editor or trusted server-side administration. Never set roles in user-editable metadata. See `supabase/ADMIN-BOOTSTRAP.md`.
-2. **Gemini:** add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) to Supabase Edge Function secrets. The cloud AI function is deployed and does not use a local fallback. It returns a configuration message until `GEMINI_API_KEY` exists.
+2. **Gemini:** add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) to Supabase Edge Function secrets. After the project is restored and the Edge Function deployment is verified, the cloud AI function does not use a local fallback; it returns a configuration message until `GEMINI_API_KEY` exists.
 3. **Auth URLs/email:** in Supabase Auth settings, allow `https://arthanesia.github.io/app/` as a redirect URL and verify that email confirmation mail delivery is configured.
 4. **Supabase availability:** restore `arthanesia-production` from its INACTIVE state, review any billing impact, then verify tables, RLS, Storage, Auth redirect URLs, deployed Edge Functions, logs, and security checks.
 5. **Android signing:** add GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Never commit the keystore or passwords.
