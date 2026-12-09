@@ -6,7 +6,12 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import java.net.URL
 import java.net.URLEncoder
 import java.security.KeyStore
@@ -23,6 +28,17 @@ import kotlinx.coroutines.withContext
 
 internal const val TRANSACTION_SYNC_SELECT_COLUMNS =
     "client_ref,type,amount,amount_base,currency,base_currency,exchange_rate,category,description,occurred_at"
+
+internal fun cloudHttpErrorMessage(httpCode: Int?, fallback: String, serverMessage: String): String =
+    when (httpCode) {
+        401 -> "Sesi login perlu diperbarui. Silakan masuk kembali ke akun Arthanesia."
+        403 -> "Akun tidak memiliki izin untuk menjalankan permintaan ini."
+        404 -> "Layanan yang diminta tidak ditemukan. Periksa konfigurasi backend Arthanesia."
+        429 -> "Permintaan terlalu banyak. Tunggu sebentar lalu coba lagi."
+        500, 502, 503, 504, 521, 522, 523 ->
+            "Layanan cloud Arthanesia sedang tidak merespons (HTTP $httpCode). Data tetap tersimpan di perangkat; coba lagi nanti."
+        else -> serverMessage.ifBlank { fallback }
+    }
 
 internal fun transactionClientRefForSync(userId: String, transactionId: Long, cloudClientRef: String?): String =
     cloudClientRef?.takeIf { it.isNotBlank() } ?: "$userId-$transactionId"
@@ -159,28 +175,57 @@ internal object SupabaseApi {
         bearer: String? = null,
         prefer: String? = null
     ): HttpResult {
-        val connection = (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            useCaches = false
-            connectTimeout = 12000
-            readTimeout = 18000
-            setRequestProperty("apikey", PUBLIC_KEY)
-            setRequestProperty("Accept", "application/json")
-            bearer?.let { setRequestProperty("Authorization", "Bearer $it") }
-            prefer?.let { setRequestProperty("Prefer", it) }
-            if (body != null) {
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-            }
-        }
+        var connection: HttpURLConnection? = null
         try {
-            if (body != null) connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val activeConnection = (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                useCaches = false
+                connectTimeout = 12000
+                readTimeout = 18000
+                setRequestProperty("apikey", PUBLIC_KEY)
+                setRequestProperty("Accept", "application/json")
+                bearer?.let { setRequestProperty("Authorization", "Bearer $it") }
+                prefer?.let { setRequestProperty("Prefer", it) }
+                if (body != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
+            }
+            connection = activeConnection
+            if (body != null) activeConnection.outputStream.use {
+                it.write(body.toByteArray(Charsets.UTF_8))
+            }
+            val code = activeConnection.responseCode
+            val stream = if (code in 200..299) activeConnection.inputStream else activeConnection.errorStream
             val response = stream?.bufferedReader()?.use { it.readText() } ?: ""
             return HttpResult(code, response)
+        } catch (error: UnknownHostException) {
+            throw IllegalStateException(
+                "Alamat server cloud tidak dapat ditemukan. Periksa DNS atau koneksi internet perangkat.",
+                error
+            )
+        } catch (error: SocketTimeoutException) {
+            throw IllegalStateException(
+                "Koneksi ke server Arthanesia melewati batas waktu. Periksa jaringan atau coba lagi nanti.",
+                error
+            )
+        } catch (error: ConnectException) {
+            throw IllegalStateException(
+                "Server Arthanesia tidak dapat dihubungi. Internet perangkat mungkin aktif, tetapi layanan cloud belum merespons.",
+                error
+            )
+        } catch (error: SSLException) {
+            throw IllegalStateException(
+                "Koneksi aman ke server Arthanesia gagal diverifikasi. Periksa tanggal perangkat dan jaringan.",
+                error
+            )
+        } catch (error: IOException) {
+            throw IllegalStateException(
+                "Permintaan ke server Arthanesia gagal karena gangguan jaringan. Data lokal tetap tersimpan.",
+                error
+            )
         } finally {
-            connection.disconnect()
+            connection?.disconnect()
         }
     }
 
@@ -196,7 +241,7 @@ internal object SupabaseApi {
     suspend fun signIn(email: String, password: String): CloudSession = withContext(Dispatchers.IO) {
         val body = JSONObject().put("email", email.trim()).put("password", password)
         val result = request("POST", "/auth/v1/token?grant_type=password", body.toString())
-        if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Email atau password tidak benar."))
+        if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Email atau password tidak benar.", result.code))
         sessionFrom(JSONObject(result.body))
     }
 
@@ -205,7 +250,7 @@ internal object SupabaseApi {
             val metadata = JSONObject().put("full_name", name.trim()).put("business_name", business.trim())
             val body = JSONObject().put("email", email.trim()).put("password", password).put("data", metadata)
             val result = request("POST", "/auth/v1/signup?redirect_to=" + AUTH_REDIRECT_URL_ENCODED, body.toString())
-            if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Pendaftaran gagal."))
+            if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Pendaftaran gagal.", result.code))
             val response = JSONObject(result.body)
             val responseUser = response.optJSONObject("user")
             val identities = responseUser?.optJSONArray("identities")
@@ -225,7 +270,7 @@ internal object SupabaseApi {
             body.toString()
         )
         if (result.code !in 200..299) {
-            throw IllegalStateException(errorMessage(result.body, "Permintaan reset password gagal. Coba kembali beberapa saat lagi."))
+            throw IllegalStateException(errorMessage(result.body, "Permintaan reset password gagal. Coba kembali beberapa saat lagi.", result.code))
         }
     }
 
@@ -235,7 +280,7 @@ internal object SupabaseApi {
         val body = JSONObject().put("type", "signup").put("email", address)
         val result = request("POST", "/auth/v1/resend?redirect_to=" + AUTH_REDIRECT_URL_ENCODED, body.toString())
         if (result.code !in 200..299) {
-            throw IllegalStateException(errorMessage(result.body, "Email verifikasi belum dapat dikirim ulang."))
+            throw IllegalStateException(errorMessage(result.body, "Email verifikasi belum dapat dikirim ulang.", result.code))
         }
     }
 
@@ -252,7 +297,7 @@ internal object SupabaseApi {
             "/rest/v1/profiles?select=full_name,business_name,base_currency,default_currency&id=eq.${session.userId}&limit=1",
             bearer = session.accessToken
         )
-        if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Profil cloud belum dapat dibaca."))
+        if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Profil cloud belum dapat dibaca.", result.code))
         val rows = JSONArray(result.body)
         if (rows.length() == 0) null else {
             val row = rows.getJSONObject(0)
@@ -281,7 +326,7 @@ internal object SupabaseApi {
                 session.accessToken,
                 "resolution=merge-duplicates,return=minimal"
             )
-            if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Profil cloud belum tersimpan."))
+            if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Profil cloud belum tersimpan.", result.code))
         }
 
     suspend fun syncTransactions(session: CloudSession, local: List<MoneyEntry>): List<MoneyEntry> =
@@ -292,7 +337,7 @@ internal object SupabaseApi {
                 "/rest/v1/transactions?select=$TRANSACTION_SYNC_SELECT_COLUMNS&order=occurred_at.asc",
                 bearer = session.accessToken
             )
-            if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body, "Data cloud belum dapat dibaca."))
+            if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body, "Data cloud belum dapat dibaca.", response.code))
 
             val rows = JSONArray(response.body)
             val merged = local.toMutableList()
@@ -362,7 +407,7 @@ internal object SupabaseApi {
                     session.accessToken,
                     "resolution=merge-duplicates,return=minimal"
                 )
-                if (upsert.code !in 200..299) throw IllegalStateException(errorMessage(upsert.body, "Sinkronisasi transaksi gagal."))
+                if (upsert.code !in 200..299) throw IllegalStateException(errorMessage(upsert.body, "Sinkronisasi transaksi gagal.", upsert.code))
             }
             merged
         }
@@ -375,7 +420,7 @@ internal object SupabaseApi {
                 bearer = session.accessToken
             )
             if (lookup.code !in 200..299) {
-                throw IllegalStateException(errorMessage(lookup.body, "Referensi transaksi cloud belum dapat dibaca."))
+                throw IllegalStateException(errorMessage(lookup.body, "Referensi transaksi cloud belum dapat dibaca.", lookup.code))
             }
 
             val refs = linkedSetOf<String>()
@@ -397,7 +442,7 @@ internal object SupabaseApi {
                     bearer = session.accessToken
                 )
                 if (result.code !in 200..299) {
-                    throw IllegalStateException(errorMessage(result.body, "Transaksi lokal dihapus, tetapi penghapusan cloud gagal."))
+                    throw IllegalStateException(errorMessage(result.body, "Transaksi lokal dihapus, tetapi penghapusan cloud gagal.", result.code))
                 }
             }
         }
@@ -408,7 +453,7 @@ internal object SupabaseApi {
 
     suspend fun fetchMarketData(): MarketData = withContext(Dispatchers.IO) {
         val response = request("GET", "/functions/v1/market-data?refresh=" + System.currentTimeMillis())
-        if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body, "Harga pasar tidak tersedia."))
+        if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body, "Harga pasar tidak tersedia.", response.code))
         val obj = JSONObject(response.body)
         val ratesJson = obj.getJSONObject("rates")
         val rates = mutableMapOf<String, Double>()
@@ -451,19 +496,23 @@ internal object SupabaseApi {
             session.accessToken
         )
         if (response.code !in 200..299) {
-            throw IllegalStateException(errorMessage(response.body, "Artha AI cloud belum tersedia."))
+            throw IllegalStateException(errorMessage(response.body, "Artha AI cloud belum tersedia.", response.code))
         }
         JSONObject(response.body).optString("answer").ifBlank { "AI belum memberikan jawaban." }
     }
 
-    private fun errorMessage(raw: String, fallback: String): String = runCatching {
-        val obj = JSONObject(raw)
-        obj.optString("msg").ifBlank {
-            obj.optString("message").ifBlank {
-                obj.optString("error_description").ifBlank {
-                    obj.optString("error").ifBlank { obj.optString("hint").ifBlank { fallback } }
+    private fun errorMessage(raw: String, fallback: String, httpCode: Int? = null): String {
+        val serverMessage = runCatching {
+            val obj = JSONObject(raw)
+            obj.optString("msg").ifBlank {
+                obj.optString("message").ifBlank {
+                    obj.optString("error_description").ifBlank {
+                        obj.optString("error").ifBlank { obj.optString("hint").ifBlank { fallback } }
+                    }
                 }
             }
-        }
-    }.getOrDefault(fallback)
+        }.getOrDefault(fallback)
+
+        return cloudHttpErrorMessage(httpCode, fallback, serverMessage)
+    }
 }

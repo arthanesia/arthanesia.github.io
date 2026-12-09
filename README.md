@@ -26,6 +26,7 @@ Included:
 - Session encryption using Android Keystore (AES-GCM).
 - Local transaction persistence with per-user partitioning on shared devices.
 - Offline-first transaction sync to Supabase.
+- Network-aware status: the app distinguishes validated device internet from Supabase/cloud availability, retries sync when connectivity returns, and retries pending account sync every five minutes while the app remains open.
 - Transaction currency selection: IDR, USD, EUR, GBP, JPY, SGD, AUD, MYR.
 - Original amount, FX rate snapshot, and IDR base value stored separately.
 - VoiceCash using Android speech recognition with structured amount, description, transaction type, and category suggestions.
