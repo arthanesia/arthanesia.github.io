@@ -20,7 +20,7 @@ internal object TransactionIntelligence {
     private val locale = Locale("id", "ID")
 
     private val receiptTotalLabels = Regex(
-        "(?i)(grand\\\\s*total|total\\\\s*(?:bayar|pembayaran|belanja|transaksi|akhir|tagihan|payment|due|payable)|jumlah\\\\s*(?:bayar|dibayar|pembayaran|tagihan)|amount\\\\s*(?:due|payable)|net\\\\s*payable|\\\\btagihan\\\\b|\\\\btotal\\\\b)"
+        "(?i)(grand\\s*total|total\\s*(?:bayar|pembayaran|belanja|transaksi|akhir|tagihan|payment|due|payable)|jumlah\\s*(?:bayar|dibayar|pembayaran|tagihan)|amount\\s*(?:due|payable)|net\\s*payable|\\btagihan\\b|\\btotal\\b)"
     )
     private val subtotalLabels = Regex("(?i)(sub\\s*total|subtotal|total\\s*sebelum)")
     private val numericAmount = Regex("(?i)(?:rp\\.?\\s*|idr\\s*)?([0-9][0-9.,Oo]*)")
