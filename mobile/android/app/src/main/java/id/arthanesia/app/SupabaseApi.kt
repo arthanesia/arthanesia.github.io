@@ -8,6 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.security.KeyStore
 import java.time.Instant
 import java.time.LocalDate
@@ -22,6 +23,15 @@ import kotlinx.coroutines.withContext
 
 internal const val TRANSACTION_SYNC_SELECT_COLUMNS =
     "client_ref,type,amount,amount_base,currency,base_currency,exchange_rate,category,description,occurred_at"
+
+internal fun transactionClientRefForSync(userId: String, transactionId: Long, cloudClientRef: String?): String =
+    cloudClientRef?.takeIf { it.isNotBlank() } ?: "$userId-$transactionId"
+
+internal fun localTransactionIdForClientRef(userId: String, clientRef: String): Long {
+    val prefix = "$userId-"
+    val localId = if (clientRef.startsWith(prefix)) clientRef.removePrefix(prefix).toLongOrNull() else null
+    return localId ?: (clientRef.hashCode().toLong().let { if (it < 0) -it else it } + 1_000_000_000L)
+}
 
 internal data class MarketData(
     val ratesPerIdr: Map<String, Double>,
@@ -264,15 +274,57 @@ internal object SupabaseApi {
 
     suspend fun syncTransactions(session: CloudSession, local: List<MoneyEntry>): List<MoneyEntry> =
         withContext(Dispatchers.IO) {
-            if (local.isNotEmpty()) {
+            // Pull first so imported rows can retain their original client_ref before any upsert.
+            val response = request(
+                "GET",
+                "/rest/v1/transactions?select=$TRANSACTION_SYNC_SELECT_COLUMNS&order=occurred_at.asc",
+                bearer = session.accessToken
+            )
+            if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body, "Data cloud belum dapat dibaca."))
+
+            val rows = JSONArray(response.body)
+            val merged = local.toMutableList()
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                val clientRef = row.optString("client_ref")
+                if (clientRef.isBlank()) continue
+                val id = localTransactionIdForClientRef(session.userId, clientRef)
+                val existingIndex = merged.indexOfFirst { it.id == id }
+                if (existingIndex >= 0) {
+                    val existing = merged[existingIndex]
+                    if (existing.cloudClientRef.isNullOrBlank()) {
+                        merged[existingIndex] = existing.copy(cloudClientRef = clientRef)
+                    }
+                    continue
+                }
+
+                val instant = runCatching { Instant.parse(row.getString("occurred_at")) }.getOrNull()
+                val date = instant?.atZone(ZoneId.of("Asia/Jakarta"))?.toLocalDate()
+                    ?.format(DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale("id", "ID")))
+                    ?: LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale("id", "ID")))
+                merged += MoneyEntry(
+                    id = id,
+                    title = row.optString("description", "Transaksi"),
+                    category = row.optString("category", "Lainnya"),
+                    amount = row.optDouble("amount_base", row.optDouble("amount", 0.0)).toLong(),
+                    income = row.optString("type") == "income",
+                    date = date,
+                    currency = row.optString("currency", "IDR"),
+                    originalAmount = row.optDouble("amount", 0.0),
+                    fxRateToIdr = row.optDouble("exchange_rate", 1.0),
+                    cloudClientRef = clientRef
+                )
+            }
+
+            if (merged.isNotEmpty()) {
                 val payload = JSONArray()
-                local.forEach { entry ->
+                merged.forEach { entry ->
                     val isoDate = runCatching {
                         LocalDate.parse(entry.date, DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale("id", "ID")))
                     }.getOrElse { LocalDate.now() }
                     payload.put(JSONObject()
                         .put("user_id", session.userId)
-                        .put("client_ref", "${session.userId}-${entry.id}")
+                        .put("client_ref", transactionClientRefForSync(session.userId, entry.id, entry.cloudClientRef))
                         .put("type", if (entry.income) "income" else "expense")
                         .put("amount", entry.originalAmount)
                         .put("currency", entry.currency)
@@ -293,46 +345,43 @@ internal object SupabaseApi {
                 )
                 if (upsert.code !in 200..299) throw IllegalStateException(errorMessage(upsert.body, "Sinkronisasi transaksi gagal."))
             }
-
-            val response = request(
-                "GET",
-                "/rest/v1/transactions?select=$TRANSACTION_SYNC_SELECT_COLUMNS&order=occurred_at.asc",
-                bearer = session.accessToken
-            )
-            if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body, "Data cloud belum dapat dibaca."))
-            val rows = JSONArray(response.body)
-            val known = local.map { it.id }.toMutableSet()
-            val merged = local.toMutableList()
-            for (i in 0 until rows.length()) {
-                val row = rows.getJSONObject(i)
-                val clientRef = row.optString("client_ref")
-                val id = clientRef.removePrefix("${session.userId}-").toLongOrNull()
-                    ?: (clientRef.hashCode().toLong().let { if (it < 0) -it else it } + 1_000_000_000L)
-                if (id in known) continue
-                val instant = runCatching { Instant.parse(row.getString("occurred_at")) }.getOrNull()
-                val date = instant?.atZone(ZoneId.of("Asia/Jakarta"))?.toLocalDate()
-                    ?.format(DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale("id", "ID")))
-                    ?: LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale("id", "ID")))
-                merged += MoneyEntry(
-                    id = id,
-                    title = row.optString("description", "Transaksi"),
-                    category = row.optString("category", "Lainnya"),
-                    amount = row.optDouble("amount_base", row.optDouble("amount", 0.0)).toLong(),
-                    income = row.optString("type") == "income",
-                    date = date,
-                    currency = row.optString("currency", "IDR"),
-                    originalAmount = row.optDouble("amount", 0.0),
-                    fxRateToIdr = row.optDouble("exchange_rate", 1.0)
-                )
-                known += id
-            }
             merged
         }
 
-    suspend fun deleteTransaction(session: CloudSession, id: Long): Unit = withContext(Dispatchers.IO) {
-        val result = request("DELETE", "/rest/v1/transactions?client_ref=eq.${session.userId}-$id", bearer = session.accessToken)
-        if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Transaksi lokal dihapus, tetapi penghapusan cloud gagal."))
-    }
+    suspend fun deleteTransaction(session: CloudSession, id: Long, preferredClientRef: String? = null): Unit =
+        withContext(Dispatchers.IO) {
+            val lookup = request(
+                "GET",
+                "/rest/v1/transactions?select=client_ref&user_id=eq.${session.userId}",
+                bearer = session.accessToken
+            )
+            if (lookup.code !in 200..299) {
+                throw IllegalStateException(errorMessage(lookup.body, "Referensi transaksi cloud belum dapat dibaca."))
+            }
+
+            val refs = linkedSetOf<String>()
+            preferredClientRef?.takeIf { it.isNotBlank() }?.let(refs::add)
+            val rows = JSONArray(lookup.body)
+            for (i in 0 until rows.length()) {
+                val clientRef = rows.getJSONObject(i).optString("client_ref")
+                if (clientRef.isNotBlank() && localTransactionIdForClientRef(session.userId, clientRef) == id) {
+                    refs += clientRef
+                }
+            }
+            if (refs.isEmpty()) refs += transactionClientRefForSync(session.userId, id, null)
+
+            refs.forEach { clientRef ->
+                val encodedRef = URLEncoder.encode(clientRef, Charsets.UTF_8.name())
+                val result = request(
+                    "DELETE",
+                    "/rest/v1/transactions?user_id=eq.${session.userId}&client_ref=eq.$encodedRef",
+                    bearer = session.accessToken
+                )
+                if (result.code !in 200..299) {
+                    throw IllegalStateException(errorMessage(result.body, "Transaksi lokal dihapus, tetapi penghapusan cloud gagal."))
+                }
+            }
+        }
 
     suspend fun signOut(session: CloudSession): Unit = withContext(Dispatchers.IO) {
         request("POST", "/auth/v1/logout", bearer = session.accessToken)
