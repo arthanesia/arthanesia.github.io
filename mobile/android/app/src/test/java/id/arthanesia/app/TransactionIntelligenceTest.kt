@@ -214,7 +214,7 @@ class TransactionIntelligenceTest {
         val result = TransactionIntelligence.fromReceipt(receipt)
 
         assertEquals(33_000L, result.amount)
-        assertEquals("Belanja bahan baku", result.title)
+        assertEquals("Tepung Terigu, Gula Pasir", result.title)
     }
 
     @Test
@@ -230,7 +230,7 @@ class TransactionIntelligenceTest {
         val result = TransactionIntelligence.fromReceipt(receipt)
 
         assertEquals(null, result.amount)
-        assertEquals("Belanja bahan baku", result.title)
+        assertEquals("Tepung Terigu, Gula Pasir", result.title)
     }
 
 
