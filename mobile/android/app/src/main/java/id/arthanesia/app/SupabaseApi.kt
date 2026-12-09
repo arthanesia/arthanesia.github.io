@@ -379,7 +379,7 @@ internal object SupabaseApi {
             }
 
             val refs = linkedSetOf<String>()
-            preferredClientRef?.takeIf { it.isNotBlank() }?.let(refs::add)
+            preferredClientRef?.takeIf { it.isNotBlank() && localTransactionIdForClientRef(session.userId, it) == id }?.let(refs::add)
             val rows = JSONArray(lookup.body)
             for (i in 0 until rows.length()) {
                 val clientRef = rows.getJSONObject(i).optString("client_ref")
