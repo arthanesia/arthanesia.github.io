@@ -65,9 +65,11 @@ async function fetchFxSnapshot():Promise<FxSnapshot>{
       for(const code of supportedCurrencies){const rate=Number(fallback?.rates?.[code]??0);if(Number.isFinite(rate)&&rate>0)rates[code]=rate;}
       if(!rates.USD)throw primaryError;
       const now=new Date().toISOString(),updatedAt=fallback?.time_last_update_utc??null;
+      const updatedMs=Date.parse(updatedAt??"");
+      const stale=!Number.isFinite(updatedMs)||Date.now()-updatedMs>36*60*60*1000;
       return {rates,rateSource:"open.er-api.com",rateUpdatedAt:updatedAt,fx:{
-        source:"open.er-api.com",sourceType:"daily",updatedAt,servedAt:now,delaySeconds:null,marketSession:null,stale:false,
-        note:"Fallback kurs referensi harian; bukan harga intraday.",
+        source:"open.er-api.com",sourceType:"daily",updatedAt,servedAt:now,delaySeconds:null,marketSession:null,stale,
+        note:stale?"Fallback kurs harian berumur lebih dari 36 jam; verifikasi sebelum digunakan.":"Fallback kurs referensi harian; bukan harga intraday.",
         fallbackReason:primaryError instanceof Error?primaryError.message:"Intraday provider unavailable",
       }};
     }
