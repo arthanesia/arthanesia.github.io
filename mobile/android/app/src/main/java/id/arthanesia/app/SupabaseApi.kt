@@ -33,6 +33,18 @@ internal fun localTransactionIdForClientRef(userId: String, clientRef: String): 
     return localId ?: (clientRef.hashCode().toLong().let { if (it < 0) -it else it } + 1_000_000_000L)
 }
 
+internal fun transactionAmountInBaseCurrency(
+    amountBase: Double?,
+    originalAmount: Double,
+    currency: String,
+    baseCurrency: String,
+    exchangeRate: Double
+): Long {
+    val resolved = amountBase?.takeIf { it.isFinite() }
+        ?: if (currency == baseCurrency) originalAmount else originalAmount * exchangeRate
+    return resolved.takeIf { it.isFinite() }?.toLong() ?: 0L
+}
+
 internal data class MarketData(
     val ratesPerIdr: Map<String, Double>,
     val goldIdrPerGram: Double,
@@ -302,16 +314,23 @@ internal object SupabaseApi {
                 val date = instant?.atZone(ZoneId.of("Asia/Jakarta"))?.toLocalDate()
                     ?.format(DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale("id", "ID")))
                     ?: LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy", java.util.Locale("id", "ID")))
+                val originalAmount = row.optDouble("amount", 0.0)
+                val currency = row.optString("currency", "IDR")
+                val baseCurrency = row.optString("base_currency", "IDR")
+                val exchangeRate = row.optDouble("exchange_rate", 1.0)
+                val amountBase = if (row.isNull("amount_base")) null else row.optDouble("amount_base")
                 merged += MoneyEntry(
                     id = id,
                     title = row.optString("description", "Transaksi"),
                     category = row.optString("category", "Lainnya"),
-                    amount = row.optDouble("amount_base", row.optDouble("amount", 0.0)).toLong(),
+                    amount = transactionAmountInBaseCurrency(
+                        amountBase, originalAmount, currency, baseCurrency, exchangeRate
+                    ),
                     income = row.optString("type") == "income",
                     date = date,
-                    currency = row.optString("currency", "IDR"),
-                    originalAmount = row.optDouble("amount", 0.0),
-                    fxRateToIdr = row.optDouble("exchange_rate", 1.0),
+                    currency = currency,
+                    originalAmount = originalAmount,
+                    fxRateToIdr = exchangeRate,
                     cloudClientRef = clientRef
                 )
             }
