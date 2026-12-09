@@ -38,4 +38,20 @@ class TransactionSyncContractTest {
         val second = localTransactionIdForClientRef("user-123", "web-transaction-uuid")
         assertEquals(first, second)
     }
+
+    @Test
+    fun missingIdrSnapshotIsRecalculatedFromTheStoredExchangeRate() {
+        assertEquals(
+            4_000_000L,
+            transactionAmountInBaseCurrency(null, 250.0, "USD", "IDR", 16_000.0)
+        )
+    }
+
+    @Test
+    fun storedIdrSnapshotTakesPriorityOverRecalculation() {
+        assertEquals(
+            3_950_000L,
+            transactionAmountInBaseCurrency(3_950_000.0, 250.0, "USD", "IDR", 16_000.0)
+        )
+    }
 }
