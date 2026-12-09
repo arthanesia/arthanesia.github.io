@@ -17,7 +17,7 @@ Arthanesia is a financial-management product for Indonesian small businesses. Th
 
 The native Android application uses Kotlin + Jetpack Compose, SQLite for offline persistence, and Supabase Auth/REST for account sessions and transaction sync.
 
-Version: **0.7.3** (published early-access, debug-signed build).
+Next source build: **0.7.4** (versionCode 14; not yet published). Latest public early-access APK: **0.7.3** (debug-signed).
 
 Included:
 - Email/password signup and login; existing accounts can use previous passwords, and account recovery is available via a reset-email flow.
