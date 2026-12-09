@@ -78,7 +78,7 @@ Database tables include:
 - `admin_audit_logs`
 - `support_access_requests`
 
-The checked-in schema blueprint enables RLS on customer tables and defines owner-scoped policies. The live Supabase project was reported **INACTIVE on 2026-12-09**, so current database health, live RLS policies, storage, Edge Function deployment, and Security Advisor findings must be revalidated after the owner restores the project.
+The checked-in schema blueprint enables RLS on customer tables and defines owner-scoped policies. The live Supabase project was restored on **2026-12-09** and is currently `ACTIVE_HEALTHY`. A minimal `arthanesia_keepalive()` RPC returns only an `ok` flag and server timestamp; it does not access customer data. A GitHub Actions workflow calls it every 8 hours to provide three small database requests per day.
 
 Edge Function source files (deployment status must be revalidated after the project is restored):
 - `market-data`: gold spot + currency reference rates.
@@ -91,7 +91,7 @@ Edge Function source files (deployment status must be revalidated after the proj
 1. **First admin account:** create/register the intended admin user through the web app or Android app, then provision `app_metadata.role = 'admin'` for that exact user from the Supabase SQL editor or trusted server-side administration. Never set roles in user-editable metadata. See `supabase/ADMIN-BOOTSTRAP.md`.
 2. **Gemini:** add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) to Supabase Edge Function secrets. After the project is restored and the Edge Function deployment is verified, the cloud AI function does not use a local fallback; it returns a configuration message until `GEMINI_API_KEY` exists.
 3. **Auth URLs/email:** in Supabase Auth settings, allow `https://arthanesia.github.io/app/` as a redirect URL and verify that email confirmation mail delivery is configured.
-4. **Supabase availability:** restore `arthanesia-production` from its INACTIVE state, review any billing impact, then verify tables, RLS, Storage, Auth redirect URLs, deployed Edge Functions, logs, and security checks.
+4. **Supabase availability:** `arthanesia-production` has been restored and is `ACTIVE_HEALTHY`. Review live Auth redirect URLs, Storage, Edge Functions, logs, and Security Advisor findings before public launch. The Free Plan can still auto-pause after a week of low activity; the GitHub heartbeat is best-effort and scheduled workflows in public repositories can be disabled after 60 days without repository activity. A paid Supabase plan avoids inactivity auto-pausing.
 5. **Android signing:** add GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Never commit the keystore or passwords.
 6. **Device QA:** test APK installation, account verification, network/offline sync (including queued deletions), transaction deletion, print-to-PDF, OCR, and VoiceCash on actual Android devices before a public stable release.
 
