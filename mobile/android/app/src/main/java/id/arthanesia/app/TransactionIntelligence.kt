@@ -20,7 +20,7 @@ internal object TransactionIntelligence {
     private val locale = Locale("id", "ID")
 
     private val receiptTotalLabels = Regex(
-        "(?i)(grand\\\\s*total|total\\\\s*(?:bayar|pembayaran|belanja|transaksi|akhir|tagihan|payment|due|payable)|jumlah\\\\s*(?:bayar|dibayar|pembayaran|tagihan)|amount\\\\s*(?:due|payable)|net\\\\s*payable|\\\\btagihan\\\\b|\\\\btotal\\\\b)"
+        "(?i)(grand\\s*total|total\\s*(?:bayar|pembayaran|belanja|transaksi|akhir|tagihan|payment|due|payable)|jumlah\\s*(?:bayar|dibayar|pembayaran|tagihan)|amount\\s*(?:due|payable)|net\\s*payable|\\btagihan\\b|\\btotal\\b)"
     )
     private val subtotalLabels = Regex("(?i)(sub\\s*total|subtotal|total\\s*sebelum)")
     private val numericAmount = Regex("(?i)(?:rp\\.?\\s*|idr\\s*)?([0-9][0-9.,Oo]*)")
@@ -63,16 +63,24 @@ internal object TransactionIntelligence {
             lines.filterNot { ignoredReceiptLine.containsMatchIn(it) || receiptTotalLabels.containsMatchIn(it) }
         }.joinToString(" ")
         val category = categoryFor(categorySource, false)
-        val title = when (category) {
-            "Bahan Baku" -> "Belanja bahan baku"
-            "Transportasi" -> "Biaya transportasi"
-            "Utilitas" -> "Biaya utilitas"
-            "Gaji" -> "Biaya gaji"
-            "Marketing" -> "Biaya pemasaran"
-            "Investasi" -> "Pembelian aset"
-            "Perlengkapan" -> "Pembelian perlengkapan"
-            "Operasional" -> "Biaya operasional"
-            else -> "Transaksi dari struk"
+        val itemNames = productLines
+            .map(::cleanReceiptLine)
+            .filter { it.length >= 2 }
+            .distinct()
+        val itemSummary = itemNames.take(5).joinToString(", ") +
+            if (itemNames.size > 5) ", +${itemNames.size - 5} lainnya" else ""
+        val title = itemSummary.ifBlank {
+            when (category) {
+                "Bahan Baku" -> "Belanja bahan baku"
+                "Transportasi" -> "Biaya transportasi"
+                "Utilitas" -> "Biaya utilitas"
+                "Gaji" -> "Biaya gaji"
+                "Marketing" -> "Biaya pemasaran"
+                "Investasi" -> "Pembelian aset"
+                "Perlengkapan" -> "Pembelian perlengkapan"
+                "Operasional" -> "Biaya operasional"
+                else -> "Transaksi dari struk"
+            }
         }
         return ParsedTransaction(income = false, amount = amount, title = title, category = category)
     }

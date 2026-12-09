@@ -76,7 +76,8 @@ internal data class MoneyEntry(
     val date: String = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))),
     val currency: String = "IDR",
     val originalAmount: Double = amount.toDouble(),
-    val fxRateToIdr: Double = 1.0
+    val fxRateToIdr: Double = 1.0,
+    val cloudClientRef: String? = null
 )
 internal data class SavingGoal(val name: String, val current: Long, val target: Long, val due: String)
 private enum class Page(val label: String) {
@@ -372,14 +373,12 @@ private fun ArthanesiaApp() {
                                 onAdd = { initialIncome = true; showEntryChooser = true; voiceDraft = ""; parsedAmount = "" },
                                 onDelete = { id ->
                                     val activeUser = cloudSession?.userId
+                                    if (activeUser != null) {
+                                        val clientRef = entries.firstOrNull { it.id == id }?.cloudClientRef
+                                        appDatabase.queueTransactionDeletion(id, activeUser, clientRef)
+                                    }
                                     appDatabase.deleteTransaction(id, activeUser)
                                     entries = appDatabase.transactions(activeUser)
-                                    cloudSession?.let { active ->
-                                        coroutineScope.launch {
-                                            runCatching { SupabaseApi.deleteTransaction(active, id) }
-                                                .onFailure { syncStatus = "Terhapus lokal; penghapusan cloud tertunda" }
-                                        }
-                                    }
                                 },
                                 onPrint = {
                                     runCatching { BookkeepingReport.print(context, entries, business, owner) }
@@ -427,6 +426,26 @@ private fun ArthanesiaApp() {
         while (true) {
             delay(5 * 60 * 1000L)
             runCatching { SupabaseApi.fetchMarketData() }.onSuccess { fxMarketData = it }
+
+            val current = cloudSession ?: continue
+            val pendingDeletes = appDatabase.pendingTransactionDeletions(current.userId)
+            if (pendingDeletes.isNotEmpty()) {
+                runCatching {
+                    val active = if (current.expiresAt <= System.currentTimeMillis() / 1000 + 90) {
+                        SupabaseApi.refresh(current).also {
+                            sessionStore.save(it)
+                            cloudSession = it
+                        }
+                    } else current
+                    pendingDeletes.forEach { deletion ->
+                        SupabaseApi.deleteTransaction(active, deletion.transactionId, deletion.clientRef)
+                        appDatabase.clearPendingTransactionDeletion(deletion.transactionId, active.userId)
+                    }
+                    syncStatus = "Penghapusan offline tersinkron"
+                }.onFailure {
+                    syncStatus = "Offline · penghapusan menunggu koneksi"
+                }
+            }
         }
     }
 
@@ -440,6 +459,10 @@ private fun ArthanesiaApp() {
                 }
             } else current
             SupabaseApi.saveProfile(active, owner, business, currency)
+            appDatabase.pendingTransactionDeletions(active.userId).forEach { deletion ->
+                SupabaseApi.deleteTransaction(active, deletion.transactionId, deletion.clientRef)
+                appDatabase.clearPendingTransactionDeletion(deletion.transactionId, active.userId)
+            }
             val merged = SupabaseApi.syncTransactions(active, entries)
             merged.forEach { appDatabase.saveTransaction(it, active.userId) }
             entries = appDatabase.transactions(active.userId)
@@ -1375,6 +1398,11 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
                 else Icon(if (aiConnected) Icons.Default.CloudDone else Icons.Default.CloudOff, null, tint = if (aiConnected) Green else Gold)
             }
         }
+        Text(
+            "Privasi: Artha AI menerima ringkasan angka dan kategori transaksi. Foto struk serta deskripsi transaksi tidak dikirim.",
+            fontSize = 9.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Card(shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 conversation.forEachIndexed { index, msg ->
