@@ -76,7 +76,8 @@ internal data class MoneyEntry(
     val date: String = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))),
     val currency: String = "IDR",
     val originalAmount: Double = amount.toDouble(),
-    val fxRateToIdr: Double = 1.0
+    val fxRateToIdr: Double = 1.0,
+    val cloudClientRef: String? = null
 )
 internal data class SavingGoal(val name: String, val current: Long, val target: Long, val due: String)
 private enum class Page(val label: String) {
@@ -373,7 +374,8 @@ private fun ArthanesiaApp() {
                                 onDelete = { id ->
                                     val activeUser = cloudSession?.userId
                                     if (activeUser != null) {
-                                        appDatabase.queueTransactionDeletion(id, activeUser)
+                                        val clientRef = entries.firstOrNull { it.id == id }?.cloudClientRef
+                                        appDatabase.queueTransactionDeletion(id, activeUser, clientRef)
                                     }
                                     appDatabase.deleteTransaction(id, activeUser)
                                     entries = appDatabase.transactions(activeUser)
@@ -437,9 +439,9 @@ private fun ArthanesiaApp() {
                 }
             } else current
             SupabaseApi.saveProfile(active, owner, business, currency)
-            appDatabase.pendingTransactionDeletions(active.userId).forEach { transactionId ->
-                SupabaseApi.deleteTransaction(active, transactionId)
-                appDatabase.clearPendingTransactionDeletion(transactionId, active.userId)
+            appDatabase.pendingTransactionDeletions(active.userId).forEach { deletion ->
+                SupabaseApi.deleteTransaction(active, deletion.transactionId, deletion.clientRef)
+                appDatabase.clearPendingTransactionDeletion(deletion.transactionId, active.userId)
             }
             val merged = SupabaseApi.syncTransactions(active, entries)
             merged.forEach { appDatabase.saveTransaction(it, active.userId) }
