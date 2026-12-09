@@ -1,7 +1,11 @@
 package id.arthanesia.app
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
@@ -85,6 +89,53 @@ private enum class Page(val label: String) {
     GOALS("Target"), ZAKAT("Zakat"), TAX("Pajak"), ASSISTANT("Artha AI"), PROFILE("Profil")
 }
 
+private fun hasValidatedInternet(manager: ConnectivityManager): Boolean {
+    val network = manager.activeNetwork ?: return false
+    val capabilities = manager.getNetworkCapabilities(network) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}
+
+@Composable
+private fun rememberValidatedInternet(): Boolean {
+    val context = LocalContext.current
+    val manager = remember(context) {
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    }
+    var connected by remember(manager) {
+        mutableStateOf(manager?.let(::hasValidatedInternet) ?: false)
+    }
+
+    DisposableEffect(manager) {
+        var registered = false
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                connected = manager?.let(::hasValidatedInternet) ?: false
+            }
+
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                connected = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            }
+
+            override fun onLost(network: Network) {
+                connected = manager?.let(::hasValidatedInternet) ?: false
+            }
+        }
+        if (manager != null) {
+            registered = runCatching {
+                manager.registerDefaultNetworkCallback(callback)
+            }.isSuccess
+        }
+        onDispose {
+            if (manager != null && registered) {
+                runCatching { manager.unregisterNetworkCallback(callback) }
+            }
+        }
+    }
+    return connected
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,9 +151,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ArthanesiaApp() {
     val context = LocalContext.current
+    val internetAvailable = rememberValidatedInternet()
     val appDatabase = remember { ArthanesiaDatabase(context) }
     val sessionStore = remember { SecureSessionStore(context) }
     var cloudSession by remember { mutableStateOf(sessionStore.load()) }
+    var syncRetryTrigger by remember { mutableStateOf(0) }
     val loggedIn = cloudSession != null
     val coroutineScope = rememberCoroutineScope()
     var authBusy by remember { mutableStateOf(false) }
@@ -357,6 +410,8 @@ private fun ArthanesiaApp() {
                         when (page) {
                             Page.HOME -> HomeScreen(owner, business, balance, incomeTotal, expenseTotal, entries,
                                 syncStatus = syncStatus,
+                                internetAvailable = internetAvailable,
+                                onRetrySync = { syncRetryTrigger += 1 },
                                 market = fxMarketData,
                                 onRefreshMarket = {
                                     coroutineScope.launch {
@@ -416,41 +471,30 @@ private fun ArthanesiaApp() {
         }
     }
 
-    LaunchedEffect(page) {
-        if (page == Page.HOME || page == Page.TRANSACTIONS || page == Page.ZAKAT) {
+    LaunchedEffect(page, internetAvailable) {
+        if (internetAvailable && (page == Page.HOME || page == Page.TRANSACTIONS || page == Page.ZAKAT)) {
             runCatching { SupabaseApi.fetchMarketData() }.onSuccess { fxMarketData = it }
         }
     }
 
-    LaunchedEffect(Unit) {
+    // Retry market refresh and full account sync while the app remains open.
+    // The effect restarts when validated internet connectivity changes.
+    LaunchedEffect(internetAvailable, cloudSession?.userId) {
         while (true) {
             delay(5 * 60 * 1000L)
-            runCatching { SupabaseApi.fetchMarketData() }.onSuccess { fxMarketData = it }
-
-            val current = cloudSession ?: continue
-            val pendingDeletes = appDatabase.pendingTransactionDeletions(current.userId)
-            if (pendingDeletes.isNotEmpty()) {
-                runCatching {
-                    val active = if (current.expiresAt <= System.currentTimeMillis() / 1000 + 90) {
-                        SupabaseApi.refresh(current).also {
-                            sessionStore.save(it)
-                            cloudSession = it
-                        }
-                    } else current
-                    pendingDeletes.forEach { deletion ->
-                        SupabaseApi.deleteTransaction(active, deletion.transactionId, deletion.clientRef)
-                        appDatabase.clearPendingTransactionDeletion(deletion.transactionId, active.userId)
-                    }
-                    syncStatus = "Penghapusan offline tersinkron"
-                }.onFailure {
-                    syncStatus = "Offline · penghapusan menunggu koneksi"
-                }
+            if (internetAvailable) {
+                runCatching { SupabaseApi.fetchMarketData() }.onSuccess { fxMarketData = it }
             }
+            if (cloudSession != null) syncRetryTrigger += 1
         }
     }
 
-    LaunchedEffect(cloudSession?.userId, entries, owner, business, currency) {
+    LaunchedEffect(cloudSession?.userId, entries, owner, business, currency, internetAvailable, syncRetryTrigger) {
         val current = cloudSession ?: return@LaunchedEffect
+        if (!internetAvailable) {
+            syncStatus = "Internet perangkat terputus · data tersimpan lokal"
+            return@LaunchedEffect
+        }
         try {
             val active = if (current.expiresAt <= System.currentTimeMillis() / 1000 + 90) {
                 SupabaseApi.refresh(current).also {
@@ -468,7 +512,8 @@ private fun ArthanesiaApp() {
             entries = appDatabase.transactions(active.userId)
             syncStatus = "Tersinkron ke cloud · ${entries.size} transaksi"
         } catch (e: Exception) {
-            syncStatus = "Offline · data tetap tersimpan di perangkat"
+            syncStatus = e.message?.takeIf { it.isNotBlank() }
+                ?: "Sinkronisasi cloud gagal. Data tetap tersimpan di perangkat."
         }
     }
 
@@ -681,17 +726,41 @@ private fun MetricCard(title: String, value: String, icon: androidx.compose.ui.g
 
 @Composable
 private fun HomeScreen(owner: String, business: String, balance: Long, income: Long, expense: Long,
-    entries: List<MoneyEntry>, syncStatus: String, market: MarketData?, onRefreshMarket: () -> Unit,
-    onAdd: (Boolean) -> Unit, onVoice: () -> Unit, onNavigate: (Page) -> Unit) {
+    entries: List<MoneyEntry>, syncStatus: String, internetAvailable: Boolean, onRetrySync: () -> Unit,
+    market: MarketData?, onRefreshMarket: () -> Unit, onAdd: (Boolean) -> Unit,
+    onVoice: () -> Unit, onNavigate: (Page) -> Unit) {
     ScreenColumn {
         Column {
             Text("BUSINESS OVERVIEW", fontSize = 9.sp, color = Brand, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
             Text("Halo, $owner 👋", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
             Text("Kelola arus kas $business dengan lebih terarah.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.CloudDone, null, tint = if (syncStatus.startsWith("Tersinkron")) Green else Gold, modifier = Modifier.size(14.dp))
+            val statusColor = when {
+                !internetAvailable -> Red
+                syncStatus.startsWith("Tersinkron") -> Green
+                else -> Gold
+            }
+            Icon(
+                if (internetAvailable) Icons.Default.CloudDone else Icons.Default.CloudOff,
+                null,
+                tint = statusColor,
+                modifier = Modifier.size(14.dp)
+            )
             Spacer(Modifier.width(6.dp))
-            Text(syncStatus, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (internetAvailable) syncStatus else "Internet terputus · data tetap tersimpan",
+                fontSize = 9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            if (internetAvailable && !syncStatus.startsWith("Tersinkron")) {
+                TextButton(
+                    onClick = onRetrySync,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                ) {
+                    Text("Coba lagi", fontSize = 9.sp)
+                }
+            }
         }
         }
         Box(
