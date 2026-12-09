@@ -11,7 +11,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * transaction data must never be seeded with fake demo rows.
  */
 internal class ArthanesiaDatabase(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "arthanesia_local.db", null, 3) {
+    SQLiteOpenHelper(context.applicationContext, "arthanesia_local.db", null, 4) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -45,6 +45,13 @@ internal class ArthanesiaDatabase(context: Context) :
                 setting_value TEXT NOT NULL
             )""".trimIndent()
         )
+        db.execSQL(
+            """CREATE TABLE pending_transaction_deletions (
+                transaction_id INTEGER NOT NULL,
+                owner_user_id TEXT NOT NULL,
+                PRIMARY KEY(transaction_id, owner_user_id)
+            )""".trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -57,6 +64,15 @@ internal class ArthanesiaDatabase(context: Context) :
         if (oldVersion < 3) {
             db.execSQL("ALTER TABLE transactions ADD COLUMN owner_user_id TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE saving_goals ADD COLUMN owner_user_id TEXT NOT NULL DEFAULT ''")
+        }
+        if (oldVersion < 4) {
+            db.execSQL(
+                """CREATE TABLE pending_transaction_deletions (
+                    transaction_id INTEGER NOT NULL,
+                    owner_user_id TEXT NOT NULL,
+                    PRIMARY KEY(transaction_id, owner_user_id)
+                )""".trimIndent()
+            )
         }
     }
 
@@ -116,6 +132,40 @@ internal class ArthanesiaDatabase(context: Context) :
         val where = if (userId == null) "id = ?" else "id = ? AND owner_user_id = ?"
         val args = if (userId == null) arrayOf(id.toString()) else arrayOf(id.toString(), userId)
         writableDatabase.delete("transactions", where, args)
+    }
+
+    fun queueTransactionDeletion(id: Long, userId: String) {
+        val values = ContentValues().apply {
+            put("transaction_id", id)
+            put("owner_user_id", userId)
+        }
+        writableDatabase.insertWithOnConflict(
+            "pending_transaction_deletions", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun pendingTransactionDeletions(userId: String): List<Long> {
+        val result = mutableListOf<Long>()
+        readableDatabase.query(
+            "pending_transaction_deletions",
+            arrayOf("transaction_id"),
+            "owner_user_id = ?",
+            arrayOf(userId),
+            null,
+            null,
+            "transaction_id ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += cursor.getLong(0)
+        }
+        return result
+    }
+
+    fun clearPendingTransactionDeletion(id: Long, userId: String) {
+        writableDatabase.delete(
+            "pending_transaction_deletions",
+            "transaction_id = ? AND owner_user_id = ?",
+            arrayOf(id.toString(), userId)
+        )
     }
 
     fun goals(userId: String? = null): List<SavingGoal> {
