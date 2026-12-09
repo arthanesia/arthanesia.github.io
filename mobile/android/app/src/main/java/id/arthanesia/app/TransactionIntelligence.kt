@@ -63,16 +63,24 @@ internal object TransactionIntelligence {
             lines.filterNot { ignoredReceiptLine.containsMatchIn(it) || receiptTotalLabels.containsMatchIn(it) }
         }.joinToString(" ")
         val category = categoryFor(categorySource, false)
-        val title = when (category) {
-            "Bahan Baku" -> "Belanja bahan baku"
-            "Transportasi" -> "Biaya transportasi"
-            "Utilitas" -> "Biaya utilitas"
-            "Gaji" -> "Biaya gaji"
-            "Marketing" -> "Biaya pemasaran"
-            "Investasi" -> "Pembelian aset"
-            "Perlengkapan" -> "Pembelian perlengkapan"
-            "Operasional" -> "Biaya operasional"
-            else -> "Transaksi dari struk"
+        val itemNames = productLines
+            .map(::cleanReceiptLine)
+            .filter { it.length >= 2 }
+            .distinct()
+        val itemSummary = itemNames.take(5).joinToString(", ") +
+            if (itemNames.size > 5) ", +${itemNames.size - 5} lainnya" else ""
+        val title = itemSummary.ifBlank {
+            when (category) {
+                "Bahan Baku" -> "Belanja bahan baku"
+                "Transportasi" -> "Biaya transportasi"
+                "Utilitas" -> "Biaya utilitas"
+                "Gaji" -> "Biaya gaji"
+                "Marketing" -> "Biaya pemasaran"
+                "Investasi" -> "Pembelian aset"
+                "Perlengkapan" -> "Pembelian perlengkapan"
+                "Operasional" -> "Biaya operasional"
+                else -> "Transaksi dari struk"
+            }
         }
         return ParsedTransaction(income = false, amount = amount, title = title, category = category)
     }
