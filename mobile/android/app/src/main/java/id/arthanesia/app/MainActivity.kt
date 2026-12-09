@@ -372,14 +372,11 @@ private fun ArthanesiaApp() {
                                 onAdd = { initialIncome = true; showEntryChooser = true; voiceDraft = ""; parsedAmount = "" },
                                 onDelete = { id ->
                                     val activeUser = cloudSession?.userId
+                                    if (activeUser != null) {
+                                        appDatabase.queueTransactionDeletion(id, activeUser)
+                                    }
                                     appDatabase.deleteTransaction(id, activeUser)
                                     entries = appDatabase.transactions(activeUser)
-                                    cloudSession?.let { active ->
-                                        coroutineScope.launch {
-                                            runCatching { SupabaseApi.deleteTransaction(active, id) }
-                                                .onFailure { syncStatus = "Terhapus lokal; penghapusan cloud tertunda" }
-                                        }
-                                    }
                                 },
                                 onPrint = {
                                     runCatching { BookkeepingReport.print(context, entries, business, owner) }
@@ -440,6 +437,10 @@ private fun ArthanesiaApp() {
                 }
             } else current
             SupabaseApi.saveProfile(active, owner, business, currency)
+            appDatabase.pendingTransactionDeletions(active.userId).forEach { transactionId ->
+                SupabaseApi.deleteTransaction(active, transactionId)
+                appDatabase.clearPendingTransactionDeletion(transactionId, active.userId)
+            }
             val merged = SupabaseApi.syncTransactions(active, entries)
             merged.forEach { appDatabase.saveTransaction(it, active.userId) }
             entries = appDatabase.transactions(active.userId)
