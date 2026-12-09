@@ -17,7 +17,7 @@ Arthanesia is a financial-management product for Indonesian small businesses. Th
 
 The native Android application uses Kotlin + Jetpack Compose, SQLite for offline persistence, and Supabase Auth/REST for account sessions and transaction sync.
 
-Version: **0.7.1** (debug / early-access build).
+Version: **0.7.3** (published early-access, debug-signed build).
 
 Included:
 - Email/password signup and login; existing accounts can use previous passwords, and account recovery is available via a reset-email flow.
@@ -44,7 +44,7 @@ gradle --no-daemon -p mobile/android :app:assembleDebug
 APK output:
 `mobile/android/app/build/outputs/apk/debug/app-debug.apk`
 
-GitHub Actions publishes the early-access APK through the repository release workflow.
+GitHub Actions creates debug APK artifacts for CI validation. Stable releases are published only from version tags (`v*`) by the separate signed-release workflow; that workflow requires the Android signing secrets described below.
 
 ## Web app
 
@@ -56,7 +56,7 @@ The installable PWA lives at `app/`. It uses Supabase email/password authenticat
 - In-browser receipt OCR using Tesseract.js; the selected image is processed in the browser and not uploaded or stored as an attachment.
 - VoiceCash via the browser Web Speech API where supported; browser speech recognition may depend on an online recognition service.
 - CSV export and browser print-to-PDF.
-- Consent-gated Artha AI invocation.
+- Authenticated Artha AI invocation. The server sends transaction aggregates only; receipt photos and descriptions are excluded.
 
 The web app is a production MVP, not yet feature parity with every native screen. Receipt OCR and VoiceCash now provide prefilled transaction suggestions in the browser; Android uses on-device ML Kit OCR and native speech recognition. On both clients, users review suggested values before saving.
 
@@ -75,9 +75,9 @@ Database tables include:
 - `admin_audit_logs`
 - `support_access_requests`
 
-RLS is enabled on all customer tables. The Security Advisor currently reports no security lints. Some performance advisories may remain as the project has little/no production traffic yet.
+The checked-in schema blueprint enables RLS on customer tables and defines owner-scoped policies. The live Supabase project was reported **INACTIVE on 2026-12-09**, so current database health, live RLS policies, storage, Edge Function deployment, and Security Advisor findings must be revalidated after the owner restores the project.
 
-Deployed Edge Functions:
+Edge Function source files (deployment status must be revalidated after the project is restored):
 - `market-data`: gold spot + currency reference rates.
 - `admin-dashboard`: checks server-managed `app_metadata.role=admin`, writes audit events, and returns limited profile records + aggregate counts (not transaction rows).
 - `admin-support-transactions`: requires an owner-approved, live, time-limited support request bound to the requesting admin; writes audit before returning limited transaction details.
@@ -88,13 +88,15 @@ Deployed Edge Functions:
 1. **First admin account:** create/register the intended admin user through the web app or Android app, then provision `app_metadata.role = 'admin'` for that exact user from the Supabase SQL editor or trusted server-side administration. Never set roles in user-editable metadata. See `supabase/ADMIN-BOOTSTRAP.md`.
 2. **Gemini:** add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) to Supabase Edge Function secrets. The cloud AI function is deployed and does not use a local fallback. It returns a configuration message until `GEMINI_API_KEY` exists.
 3. **Auth URLs/email:** in Supabase Auth settings, allow `https://arthanesia.github.io/app/` as a redirect URL and verify that email confirmation mail delivery is configured.
-4. **Device QA:** test APK installation, account verification, network/offline sync, transaction deletion, print-to-PDF, OCR, and VoiceCash on actual Android devices before a public stable release.
+4. **Supabase availability:** restore `arthanesia-production` from its INACTIVE state, review any billing impact, then verify tables, RLS, Storage, Auth redirect URLs, deployed Edge Functions, logs, and security checks.
+5. **Android signing:** add GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Never commit the keystore or passwords.
+6. **Device QA:** test APK installation, account verification, network/offline sync (including queued deletions), transaction deletion, print-to-PDF, OCR, and VoiceCash on actual Android devices before a public stable release.
 
 ## Important data/provider limitations
 
-- Currency reference feed is sourced from open.er-api.com and updates on the provider's daily schedule; it is **not tick-by-tick live FX**. Transaction values store their original currency and conversion snapshot, so later rate updates do not rewrite history.
-- Gold market data includes global XAU spot plus official ANTAM 1g retail and buyback references. ANTAM retail prices are generally refreshed daily around 08:30 WIB, not tick-by-tick; the app refreshes the feed periodically. Zakat nisab uses buyback price, in line with BAZNAS guidance. If ANTAM's official page is temporarily unreachable, the user can enter a manual buyback reference and the screen clearly marks the source.
-- Zakat and tax screens are estimates. Zakat uses the Arthanesia 250g nisab configuration and net recorded annual cashflow; the correct basis should be reviewed with the relevant zakat institution. The PPh estimate uses net income after entered qualifying deductions and default PTKP TK/0; household status and allowable deductions must be verified.
-- The release is a debug-signed APK for early access, not a Play Store production-signed binary. The current build has passed Gradle compilation but has not been tested across a device matrix.
+- Currency reference data first attempts an indicative intraday feed from exchangerate.dev and falls back to open.er-api.com daily reference rates when unavailable. It is **not a guaranteed tick-by-tick or settlement FX quote**. The UI must show the actual source and observation time; transaction values retain the original currency and locked conversion snapshot.
+- Gold market data includes global XAU spot plus an ANTAM 1g retail/buyback reference feed. ANTAM prices are snapshots refreshed on the provider's daily schedule, not tick-by-tick. The app must display the source date and mark stale values; the reference feed can be unavailable independently of the global spot price.
+- Zakat and tax screens are estimates. The Android gold calculator currently uses an 85g nisab and one-year haul rule; income zakat and tax estimates still require review against the user's actual circumstances and relevant institution guidance. The PPh estimate uses net income after entered qualifying deductions and default PTKP TK/0; household status and allowable deductions must be verified.
+- The currently published v0.7.3 file is a debug-signed early-access APK, not a production-signed Play Store binary. The release workflow now requires an owner-managed Android keystore and GitHub Actions secrets, and no production release should be published until device QA has passed.
 
 Never put Supabase secret/service-role keys or the Gemini API key in the website, Android source, or repository.
