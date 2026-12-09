@@ -54,4 +54,27 @@ class TransactionSyncContractTest {
             transactionAmountInBaseCurrency(3_950_000.0, 250.0, "USD", "IDR", 16_000.0)
         )
     }
+
+    @Test
+    fun cloudUnavailableHttpStatusIsNotReportedAsDeviceOffline() {
+        val message = cloudHttpErrorMessage(503, "Fallback", "Service unavailable")
+
+        assertTrue(message.contains("HTTP 503"))
+        assertTrue(message.contains("Data tetap tersimpan"))
+    }
+
+    @Test
+    fun expiredSessionHasAnActionableMessage() {
+        val message = cloudHttpErrorMessage(401, "Fallback", "Invalid JWT")
+
+        assertTrue(message.contains("Silakan masuk kembali"))
+    }
+
+    @Test
+    fun ordinaryServerValidationMessageIsPreserved() {
+        assertEquals(
+            "Data tidak valid",
+            cloudHttpErrorMessage(400, "Fallback", "Data tidak valid")
+        )
+    }
 }
