@@ -411,6 +411,7 @@ private fun ArthanesiaApp() {
                             Page.HOME -> HomeScreen(owner, business, balance, incomeTotal, expenseTotal, entries,
                                 syncStatus = syncStatus,
                                 internetAvailable = internetAvailable,
+                                hasCloudSession = cloudSession != null,
                                 onRetrySync = { syncRetryTrigger += 1 },
                                 market = fxMarketData,
                                 onRefreshMarket = {
@@ -726,8 +727,9 @@ private fun MetricCard(title: String, value: String, icon: androidx.compose.ui.g
 
 @Composable
 private fun HomeScreen(owner: String, business: String, balance: Long, income: Long, expense: Long,
-    entries: List<MoneyEntry>, syncStatus: String, internetAvailable: Boolean, onRetrySync: () -> Unit,
-    market: MarketData?, onRefreshMarket: () -> Unit, onAdd: (Boolean) -> Unit,
+    entries: List<MoneyEntry>, syncStatus: String, internetAvailable: Boolean,
+    hasCloudSession: Boolean, onRetrySync: () -> Unit, market: MarketData?,
+    onRefreshMarket: () -> Unit, onAdd: (Boolean) -> Unit,
     onVoice: () -> Unit, onNavigate: (Page) -> Unit) {
     ScreenColumn {
         Column {
@@ -741,19 +743,21 @@ private fun HomeScreen(owner: String, business: String, balance: Long, income: L
                 else -> Gold
             }
             Icon(
-                if (internetAvailable) Icons.Default.CloudDone else Icons.Default.CloudOff,
+                if (internetAvailable) Icons.Default.Wifi else Icons.Default.WifiOff,
                 null,
                 tint = statusColor,
                 modifier = Modifier.size(14.dp)
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                if (internetAvailable) syncStatus else "Internet terputus · data tetap tersimpan",
+                if (internetAvailable) "Internet aktif · $syncStatus"
+                else "Internet terputus · data tetap tersimpan",
                 fontSize = 9.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
                 modifier = Modifier.weight(1f)
             )
-            if (internetAvailable && !syncStatus.startsWith("Tersinkron")) {
+            if (internetAvailable && hasCloudSession && !syncStatus.startsWith("Tersinkron")) {
                 TextButton(
                     onClick = onRetrySync,
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
