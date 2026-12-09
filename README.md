@@ -99,4 +99,6 @@ Edge Function source files (deployment status must be revalidated after the proj
 - Zakat and tax screens are estimates. The Android gold calculator currently uses an 85g nisab and one-year haul rule; income zakat and tax estimates still require review against the user's actual circumstances and relevant institution guidance. The PPh estimate uses net income after entered qualifying deductions and default PTKP TK/0; household status and allowable deductions must be verified.
 - The currently published v0.7.3 file is a debug-signed early-access APK, not a production-signed Play Store binary. The release workflow now requires an owner-managed Android keystore and GitHub Actions secrets, and no production release should be published until device QA has passed.
 
+Android release signing setup is documented in [docs/ANDROID_RELEASE_SIGNING.md](./docs/ANDROID_RELEASE_SIGNING.md).
+
 Never put Supabase secret/service-role keys or the Gemini API key in the website, Android source, or repository.
