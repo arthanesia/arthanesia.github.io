@@ -98,6 +98,7 @@ Edge Function source files (deployment status must be revalidated after the proj
 - Gold market data includes global XAU spot plus an ANTAM 1g retail/buyback reference feed. ANTAM prices are snapshots refreshed on the provider's daily schedule, not tick-by-tick. The app must display the source date and mark stale values; the reference feed can be unavailable independently of the global spot price.
 - Zakat and tax screens are estimates. The Android gold calculator currently uses an 85g nisab and one-year haul rule; income zakat and tax estimates still require review against the user's actual circumstances and relevant institution guidance. The PPh estimate uses net income after entered qualifying deductions and default PTKP TK/0; household status and allowable deductions must be verified.
 - The currently published v0.7.3 file is a debug-signed early-access APK, not a production-signed Play Store binary. The release workflow now requires an owner-managed Android keystore and GitHub Actions secrets, and no production release should be published until device QA has passed.
+- Android disables OS backup for the app, but transaction rows are still stored in app-private SQLite without SQLCipher-level database encryption. Treat device encryption and a strong screen lock as required; an encrypted-database migration remains a release-hardening task.
 
 Android release signing setup is documented in [docs/ANDROID_RELEASE_SIGNING.md](./docs/ANDROID_RELEASE_SIGNING.md).
 
