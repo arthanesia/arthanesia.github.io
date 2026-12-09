@@ -1,6 +1,12 @@
 name: Supabase Keepalive
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/supabase-keepalive.yml"
+      - "supabase/migrations/20261209134015_arthanesia_keepalive_endpoint.sql"
   schedule:
     # Three small read-only database requests per day (UTC).
     - cron: "17 */8 * * *"
@@ -32,4 +38,4 @@ jobs:
             --header "Authorization: Bearer ${SUPABASE_PUBLISHABLE_KEY}" \
             --header "Content-Type: application/json" \
             --data '{}')"
-          printf '%s\\n' "${response}"
+          echo "${response}"
