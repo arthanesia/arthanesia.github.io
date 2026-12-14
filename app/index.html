@@ -258,6 +258,7 @@ function setAiConsent(granted){
 function setPage(name){
   activePage=name;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));show("page-"+name);
   document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===name));
+  updateAiConsentUI();
   if(user&&name==="overview")loadMarket({scope:"all",silent:!!market});
   if(user&&name==="transactions")loadMarket({scope:"fx",silent:!!market});
   if(name==="assistant"&&user){
@@ -523,7 +524,7 @@ function tableMarkup(list,withDelete){
  return '<table><thead><tr><th>TANGGAL</th><th>DESKRIPSI</th><th>KATEGORI</th><th>JENIS</th><th class="amount">NOMINAL ASLI</th><th class="amount">KONVERSI IDR</th>'+(withDelete?'<th></th>':'')+'</tr></thead><tbody>'+list.map(x=>{
   const native=(x.currency||"IDR")==="IDR"?money(x.amount):x.currency+" "+Number(x.amount).toLocaleString("id-ID");
   const sign=x.type==="income"?"+":"−";
-  return '<tr><td>'+new Date(x.occurred_at).toLocaleDateString("id-ID")+'</td><td>'+escapeHtml(x.description||"Transaksi")+'</td><td>'+escapeHtml(x.category||"Lainnya")+'</td><td><span class="pill '+(x.type==="expense"?"red":"")+'">'+(x.type==="income"?"Masuk":"Keluar")+'</span></td><td class="amount '+(x.type==="income"?"positive":"negative")+'">'+sign+escapeHtml(native)+'</td><td class="amount">'+money(x.amount_base)+'</td>'+(withDelete?'<td><button class="btn danger" data-delete="'+x.id+'">Hapus</button></td>':'')+'</tr>';
+  return '<tr><td>'+new Date(x.occurred_at).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta"})+'</td><td>'+escapeHtml(x.description||"Transaksi")+'</td><td>'+escapeHtml(x.category||"Lainnya")+'</td><td><span class="pill '+(x.type==="expense"?"red":"")+'">'+(x.type==="income"?"Masuk":"Keluar")+'</span></td><td class="amount '+(x.type==="income"?"positive":"negative")+'">'+sign+escapeHtml(native)+'</td><td class="amount">'+money(x.amount_base)+'</td>'+(withDelete?'<td><button class="btn danger" data-delete="'+x.id+'">Hapus</button></td>':'')+'</tr>';
  }).join("")+'</tbody></table>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -604,7 +605,7 @@ $("marketCurrency").addEventListener("change",refreshMarketTools);$("marketTarge
  $("retryReceipt").addEventListener("click",async()=>{const file=$("txReceipt").files?.[0];if(!file)return;try{await readReceipt(file)}catch(error){smartStatus(error.message||"Pindai ulang gagal.",true)}});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user&&(activePage==="overview"||activePage==="transactions")&&Date.now()-lastFxRequestAt>120000)loadMarket({scope:"fx",silent:true})});
  if(marketRefreshTimer)clearInterval(marketRefreshTimer);marketRefreshTimer=setInterval(()=>{if(!document.hidden&&user&&(activePage==="overview"||activePage==="transactions"))loadMarket({scope:"fx",silent:true})},5*60*1000);
-$("searchTx").addEventListener("input",render);
+let transactionSearchFrame=0;$("searchTx").addEventListener("input",()=>{if(transactionSearchFrame)cancelAnimationFrame(transactionSearchFrame);transactionSearchFrame=requestAnimationFrame(()=>{transactionSearchFrame=0;render()})});
 $("transactionRows").addEventListener("click",async e=>{
  const b=e.target.closest("[data-delete]");if(!b)return;
  if(!confirm("Hapus transaksi ini?"))return;
@@ -624,7 +625,7 @@ $("transactionForm").addEventListener("submit",async e=>{
    const source=transactionSource==="receipt"?"receipt":transactionSource==="voice"?"voice":"manual";
    const row={user_id:user.id,client_ref:crypto.randomUUID(),type:$("txType").value,amount:original,currency,amount_base:Math.round(original*rate),base_currency:"IDR",exchange_rate:rate,category:$("txCategory").value,description:$("txDescription").value.trim(),occurred_at:new Date(date+"T12:00:00+07:00").toISOString(),source,receipt_url:null};
    const {error}=await sb.from("transactions").insert(row);if(error)throw error;
-  $("transactionForm").reset();$("txDate").value=new Date().toISOString().slice(0,10);$("txCurrency").value=profile?.base_currency||"IDR";refreshFxLabel();transactionSource="manual";hide("txSmartStatus");hide("receiptReview");
+  $("transactionForm").reset();$("txDate").value=jakartaDateKey(Date.now());$("txCurrency").value=profile?.base_currency||"IDR";refreshFxLabel();transactionSource="manual";hide("txSmartStatus");hide("receiptReview");
   await loadTransactions();
  }catch(error){msg("txError",error.message||"Transaksi gagal disimpan.")}
  finally{button.disabled=false;button.textContent="Simpan transaksi";}
