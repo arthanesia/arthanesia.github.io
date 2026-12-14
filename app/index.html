@@ -195,7 +195,7 @@ button,input,select,textarea{font-size:16px}
 <div class="heading"><div><h1>Artha AI</h1><p>Analisis keuangan usaha dengan kendali privasi di tangan Anda.</p></div></div>
 <section class="section">
 <div class="ai-consent-panel">
-<label class="ai-consent-row" for="aiConsent"><input id="aiConsent" type="checkbox"><span class="ai-consent-copy"><strong>Izinkan analisis AI online</strong><small>Jika diaktifkan, ringkasan nominal, jenis transaksi, kategori, dan tanggal transaksi akun Anda dikirim ke Google Gemini untuk dianalisis. Foto struk, deskripsi transaksi, password, dan data rekening tidak dikirim. Izin dapat dicabut kapan saja.</small></span></label>
+<label class="ai-consent-row" for="aiConsent"><input id="aiConsent" type="checkbox"><span class="ai-consent-copy"><strong>Izinkan analisis AI online</strong><small>Jika diaktifkan, ringkasan total pemasukan/pengeluaran, kategori, dan arus kas harian akun Anda dikirim ke Google Gemini untuk dianalisis. Foto struk, deskripsi transaksi, password, dan data rekening tidak dikirim. Izin dapat dicabut kapan saja.</small></span></label>
 </div>
 <div id="aiStatus" class="smart-status" aria-live="polite">AI belum diizinkan. Aktifkan persetujuan di atas untuk memulai analisis.</div>
 <div id="aiMessages" class="chat" aria-live="polite"><div class="bubble ai">Belum ada analisis yang dijalankan.</div></div>
@@ -216,7 +216,6 @@ button,input,select,textarea{font-size:16px}
 <footer class="footer">Arthanesia</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
 <script>
 (() => {
 const URL="https://ixihqkifpmxruvjyfnrk.supabase.co";
@@ -224,7 +223,7 @@ const AUTH_REDIRECT_URL="https://arthanesia.github.io/app/";
 const KEY="sb_publishable_-kbqcW7De6AgeVLgBkTaPg_iD1EicRt";
 const sb=window.supabase?.createClient(URL,KEY);
 const $=id=>document.getElementById(id);
-let user=null,profile=null,rows=[],market=null,signup=false,transactionSource="manual",ocrWorkerPromise=null,aiAutoRequested=false,aiBusy=false,recoveryMode=false,activePage="overview",marketRefreshTimer=null,lastFxRequestAt=0,marketRequest=null;
+let user=null,profile=null,rows=[],market=null,signup=false,transactionSource="manual",ocrWorkerPromise=null,aiAutoRequested=false,aiBusy=false,recoveryMode=false,activePage="overview",marketRefreshTimer=null,lastFxRequestAt=0,marketRequest=null,ocrLibraryPromise=null;
 const money=v=>"Rp"+Math.round(Number(v||0)).toLocaleString("id-ID");
 function show(el){$(el).classList.remove("hidden")}function hide(el){$(el).classList.add("hidden")}
 function msg(id,text){$(id).textContent=text;show(id)}
@@ -358,10 +357,11 @@ function renderZakat(){
  $("goldNisabValue").textContent=buyback?money(buyback*85):"—";
  $("goldBuybackValue").textContent=buyback?money(buyback):"Belum tersedia";
  $("goldZakatStatus").textContent=buyback?"Nisab 85 gram · haul 1 tahun · kadar zakat 2,5%.":"Harga buyback ANTAM belum tersedia.";
- const now=new Date(),year=now.getFullYear(),month=now.getMonth(),incomeRows=rows.filter(x=>x.type==="income");
- const monthIncome=incomeRows.filter(x=>{const d=new Date(x.occurred_at);return d.getFullYear()===year&&d.getMonth()===month}).reduce((s,x)=>s+Number(x.amount_base||0),0);
- const yearIncome=incomeRows.filter(x=>new Date(x.occurred_at).getFullYear()===year).reduce((s,x)=>s+Number(x.amount_base||0),0);
- const income=calculateIncomeZakat(monthIncome,yearIncome);
+ const todayParts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",year:"numeric",month:"numeric"}).formatToParts(new Date());
+ const year=Number(todayParts.find(x=>x.type==="year")?.value||0),month=Number(todayParts.find(x=>x.type==="month")?.value||1)-1,incomeRows=rows.filter(x=>x.type==="income");
+ const monthIncome=incomeRows.filter(x=>{const parts=jakartaDateKey(x.occurred_at).split("-").map(Number);return parts[0]===year&&parts[1]-1===month}).reduce((s,x)=>s+Number(x.amount_base||0),0);
+ const yearIncome=incomeRows.filter(x=>Number(jakartaDateKey(x.occurred_at).slice(0,4))===year).reduce((s,x)=>s+Number(x.amount_base||0),0);
+const income=calculateIncomeZakat(monthIncome,yearIncome);
  $("incomeMonthValue").textContent=money(monthIncome);$("incomeYearValue").textContent=money(yearIncome);$("incomeZakatValue").textContent=money(income.zakatAmount);
  $("incomeZakatStatus").textContent=income.basis==="monthly"?"Nisab bulanan terpenuhi":income.basis==="annual"?"Nisab tahunan terpenuhi":"Belum mencapai nisab";
 }
@@ -387,10 +387,24 @@ function parseMoneyText(text){
  return tokens.length?tokens[0]:wordsAmount(raw);
 }
 function parseVoice(text){const raw=String(text||"").trim(),t=raw.toLowerCase(),income=/\b(pemasukan|pendapatan|penjualan|menerima|terima|masuk)\b/.test(t)&&!/\b(pengeluaran|beli|membeli|pembelian|bayar|belanja|biaya)\b/.test(t),type=income?"income":"expense",amount=parseMoneyText(raw);let title=raw.replace(/\b(?:rp|rupiah|idr)\b/ig," ").replace(/\b[0-9][0-9.,]*\b/g," ").replace(/\b(?:nol|kosong|se|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|ratus|seratus|seribu|ribu|sejuta|juta|miliar|milyar)\b/ig," ").replace(/\b(?:pengeluaran|pemasukan|pendapatan|penjualan|catat|transaksi|sebesar|senilai|sejumlah|nominal|uang)\b/ig," ").replace(/\s+/g," ").trim().replace(/^[,.:;\-]+|[,.:;\-]+$/g,"");if(!title)title=income?"Pemasukan usaha":"Pengeluaran usaha";return {type,amount,title:title.charAt(0).toUpperCase()+title.slice(1),category:categoryFor(t,type)}}
+async function ensureTesseract(){
+ if(window.Tesseract)return window.Tesseract;
+ if(!ocrLibraryPromise){
+  ocrLibraryPromise=new Promise((resolve,reject)=>{
+   const script=document.createElement("script");
+   script.src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+   script.async=true;
+   script.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error("Modul OCR gagal dimuat."));
+   script.onerror=()=>reject(new Error("Modul OCR tidak dapat diunduh. Periksa koneksi lalu isi nominal secara manual."));
+   document.head.appendChild(script);
+  }).catch(error=>{ocrLibraryPromise=null;throw error;});
+ }
+ return ocrLibraryPromise;
+}
 async function getOcrWorker(){
- if(!window.Tesseract)throw new Error("Modul pindai belum termuat. Periksa koneksi lalu muat ulang aplikasi.");
+ const tesseract=await ensureTesseract();
  if(!ocrWorkerPromise){
-  ocrWorkerPromise=window.Tesseract.createWorker("ind+eng").then(async worker=>{
+  ocrWorkerPromise=tesseract.createWorker("ind+eng").then(async worker=>{
    await worker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1",user_defined_dpi:"300"});return worker;
   }).catch(error=>{ocrWorkerPromise=null;throw error;});
  }
@@ -621,7 +635,7 @@ $("transactionForm").addEventListener("submit",async e=>{
   const original=Number($("txAmount").value.replace(/,/g,"."));
   if(!(original>0))throw new Error("Nominal transaksi harus lebih dari nol.");
   const rate=rateToIdr(currency);if(!(rate>0))throw new Error("Kurs "+currency+" belum tersedia.");
-  const date=$("txDate").value||new Date().toISOString().slice(0,10);
+  const date=$("txDate").value||jakartaDateKey(Date.now());
    const source=transactionSource==="receipt"?"receipt":transactionSource==="voice"?"voice":"manual";
    const row={user_id:user.id,client_ref:crypto.randomUUID(),type:$("txType").value,amount:original,currency,amount_base:Math.round(original*rate),base_currency:"IDR",exchange_rate:rate,category:$("txCategory").value,description:$("txDescription").value.trim(),occurred_at:new Date(date+"T12:00:00+07:00").toISOString(),source,receipt_url:null};
    const {error}=await sb.from("transactions").insert(row);if(error)throw error;
@@ -677,7 +691,7 @@ $("aiConsent").addEventListener("change",event=>setAiConsent(event.target.checke
 $("revokeAiConsent").addEventListener("click",()=>setAiConsent(false));
 $("askAi").addEventListener("click",()=>{const question=$("aiQuestion").value.trim()||"Perbarui analisis otomatis kondisi keuangan usaha saya."; $("aiQuestion").value="";runAiAnalysis(question);});
 function addBubble(text,who){const div=document.createElement("div");div.className="bubble "+who;div.textContent=text;$("aiMessages").appendChild(div);div.scrollIntoView({block:"nearest"});}
-$("txDate").value=new Date().toISOString().slice(0,10);
+$("txDate").value=jakartaDateKey(Date.now());
 if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
 setInterval(()=>{if(user&&!document.hidden&&!$("page-overview").classList.contains("hidden"))loadMarket()},5*60*1000);
 document.addEventListener("visibilitychange",()=>{if(user&&!document.hidden&&!$("page-overview").classList.contains("hidden"))loadMarket()});
