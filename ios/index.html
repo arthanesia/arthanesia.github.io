@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f8fc">
+  <meta name="description" content="Cara memasang Arthanesia di iPhone dan iPad melalui Safari sebagai web app.">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-180.png">
+  <title>Arthanesia untuk iPhone & iPad</title>
+  <style>
+    :root{color-scheme:light;--ink:#14283e;--muted:#63768a;--line:#dce5ee;--brand:#0876bc;--brand-deep:#07518a;--bg:#f4f8fc;--white:#fff;--green:#0a8b67}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:inherit;text-decoration:none}
+    .wrap{width:min(980px,calc(100% - 32px));margin:0 auto}
+    .top{height:76px;display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:18px}
+    .brandmark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(140deg,#0786ce,#073d84);color:white;font-size:20px}
+    .top a:last-child{color:var(--brand);font-size:13px;font-weight:750}
+    .hero{padding:42px 0 28px;display:grid;grid-template-columns:1fr .8fr;gap:40px;align-items:center}
+    .eyebrow{display:inline-flex;padding:6px 11px;border-radius:30px;background:#e2f2fc;color:var(--brand-deep);font-size:11px;font-weight:800;letter-spacing:.5px}
+    h1{font-size:clamp(36px,6vw,56px);line-height:1.08;letter-spacing:-2px;margin:18px 0 14px}
+    .lead{font-size:16px;color:var(--muted);max-width:590px}
+    .cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:18px;padding:13px 18px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:13px}
+    .device{padding:22px;border:1px solid var(--line);border-radius:24px;background:#fff;box-shadow:0 20px 55px #15334d12}
+    .device-top{height:9px;width:80px;border-radius:10px;background:#dde7ef;margin:0 auto 18px}
+    .device-card{padding:18px;border-radius:17px;background:linear-gradient(140deg,#07518a,#0876bc);color:#fff}
+    .device-card small{opacity:.8;font-size:10px}
+    .device-card strong{display:block;font-size:24px;margin:9px 0}
+    .mock-row{padding:12px 0;border-bottom:1px solid #edf2f6;font-size:12px;display:flex;justify-content:space-between}
+    .section{padding:30px 0}
+    .section h2{font-size:23px;letter-spacing:-.6px;margin:0 0 8px}
+    .muted{color:var(--muted);font-size:13px}
+    .steps{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
+    .step{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px}
+    .num{color:var(--brand);font-size:11px;font-weight:850;letter-spacing:1px}
+    .step h3{font-size:15px;margin:7px 0 5px}
+    .step p{font-size:12px;color:var(--muted);margin:0}
+    .note{margin-top:18px;padding:16px 18px;border:1px solid #d9eaf6;border-radius:15px;background:#edf7fd;color:#365872;font-size:12px}
+    .availability{padding:18px 0 50px;display:flex;flex-wrap:wrap;gap:10px}
+    .availability a{padding:10px 13px;border-radius:10px;border:1px solid var(--line);background:white;font-size:12px;font-weight:750}
+    footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);font-size:11px}
+    @media(max-width:700px){.hero{grid-template-columns:1fr;gap:24px;padding-top:28px}.device{max-width:390px}.steps{grid-template-columns:1fr}.top{height:66px}}
+  </style>
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="/"><span class="brandmark">◈</span> Arthanesia</a>
+    <a href="/">Kembali ke website ←</a>
+  </header>
+  <main>
+    <section class="wrap hero">
+      <div>
+        <span class="eyebrow">IPHONE & IPAD · WEB APP</span>
+        <h1>Arthanesia hadir di layar utama iPhone Anda.</h1>
+        <p class="lead">Gunakan Arthanesia melalui Safari dan tambahkan ke Home Screen. Aplikasi web ini memakai akun yang sama dengan versi Android dan browser.</p>
+        <a class="cta" href="/app/">Buka Arthanesia Web App <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="device" aria-label="Ilustrasi tampilan Arthanesia di iPhone">
+        <div class="device-top"></div>
+        <div class="device-card"><small>RINGKASAN KEUANGAN</small><strong>Arthanesia</strong><small>Kelola · Rencanakan · Tumbuh</small></div>
+        <div class="mock-row"><span>Pemasukan</span><strong style="color:#0a8b67">+ Rp8.050.000</strong></div>
+        <div class="mock-row"><span>Pengeluaran</span><strong style="color:#bb425d">− Rp2.375.000</strong></div>
+        <div class="mock-row"><span>Saldo bersih</span><strong>Rp5.675.000</strong></div>
+      </div>
+    </section>
+    <section class="wrap section">
+      <h2>Cara memasang di iPhone atau iPad</h2>
+      <p class="muted">Gunakan Safari. Proses ini tidak memerlukan App Store.</p>
+      <div class="steps">
+        <article class="step"><div class="num">01 / BUKA</div><h3>Masuk melalui Safari</h3><p>Buka <strong>arthanesia.github.io/app/</strong> di Safari pada iPhone atau iPad.</p></article>
+        <article class="step"><div class="num">02 / BAGIKAN</div><h3>Tekan tombol Share</h3><p>Pilih ikon Bagikan pada toolbar Safari di bagian bawah atau atas layar.</p></article>
+        <article class="step"><div class="num">03 / TAMBAHKAN</div><h3>Pilih Add to Home Screen</h3><p>Gulir menu berbagi, lalu ketuk “Add to Home Screen” atau “Tambahkan ke Layar Utama”.</p></article>
+        <article class="step"><div class="num">04 / SELESAI</div><h3>Aktifkan Open as Web App</h3><p>Pastikan opsi “Open as Web App” aktif, lalu ketuk Add. Ikon Arthanesia akan muncul di Home Screen.</p></article>
+      </div>
+      <div class="note"><strong>Status iOS:</strong> Arthanesia dapat dipasang di iPhone/iPad sebagai web app (PWA) melalui Safari. Ini bukan aplikasi native yang diunduh dari Apple App Store; versi App Store belum diterbitkan. Login, sinkronisasi cloud, kurs, dan analisis AI memerlukan koneksi internet. Pemindaian struk pada browser memerlukan internet saat pertama kali memuat modul OCR; VoiceCash bergantung pada dukungan pengenalan suara Safari, sehingga input manual tetap tersedia bila fitur suara tidak didukung. <a href="https://support.apple.com/en-hk/guide/iphone/iphea86e5236/27/ios/27" target="_blank" rel="noopener noreferrer">Lihat panduan resmi Apple tentang Add to Home Screen.</a></div>
+    </section>
+    <section class="wrap availability">
+      <a href="/app/">Buka versi web</a>
+      <a href="/download/">Download Android APK</a>
+      <a href="/">Website Arthanesia</a>
+    </section>
+  </main>
+  <footer><div class="wrap">© 2026 Arthanesia · iPhone dan iPad menggunakan versi web yang dapat ditambahkan ke Home Screen.</div></footer>
+</body>
+</html>

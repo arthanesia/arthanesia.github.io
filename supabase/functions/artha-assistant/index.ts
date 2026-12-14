@@ -50,8 +50,14 @@ Deno.serve(async (req: Request) => {
   const authorization = req.headers.get("Authorization") ?? "";
   if (!authorization.startsWith("Bearer ")) return json({ error: "Silakan masuk ke akun Arthanesia terlebih dahulu." }, 401);
 
-  let body: { question?: string; from?: string; to?: string };
+  let body: { question?: string; from?: string; to?: string; consent?: boolean };
   try { body = await req.json(); } catch { return json({ error: "Format permintaan tidak valid." }, 400); }
+  if (body.consent !== true) {
+    return json({
+      error: "Aktifkan izin analisis AI terlebih dahulu. Tanpa persetujuan eksplisit, data transaksi tidak akan dibaca atau dikirim ke penyedia AI.",
+      code: "AI_CONSENT_REQUIRED",
+    }, 403);
+  }
   const question = String(body.question ?? "").trim().slice(0, 1200);
   if (!question) return json({ error: "Pertanyaan tidak boleh kosong." }, 400);
 

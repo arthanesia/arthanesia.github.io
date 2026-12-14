@@ -17,13 +17,59 @@ assert.ok(html.includes('sb?.auth.onAuthStateChange(handleAuthStateChange);'), "
 assert.ok(!html.includes('sb?.auth.getSession().then('), "parallel getSession entry must not race the recovery callback");
 assert.ok(html.includes('function shouldEnterAppFromAuthEvent('), "auth event entry rules must be testable");
 assert.ok(html.includes('identities.length===0'), "duplicate email sign-up must be recognized");
-assert.ok(!html.includes('id="aiConsent"'), "AI analysis must not require per-request consent checkbox");
+
 
 for (const [index, match] of inlineScripts.entries()) {
   new vm.Script(match[1], { filename: `app/index.html inline script ${index + 1}` });
 }
 
 const appScript = inlineScripts.map(match => match[1]).join("\n");
+assert.ok(html.includes('id="aiConsent"'), "AI analysis must expose an explicit consent control");
+assert.ok(html.includes('id="revokeAiConsent"'), "AI consent must be revocable from profile");
+assert.ok(html.includes('href="./app.webmanifest"'), "PWA must link to the actual app.webmanifest file");
+assert.ok(html.includes("apple-mobile-web-app-capable") && html.includes("apple-touch-icon-180.png"), "iOS Home Screen metadata and icon must exist");
+assert.ok(html.includes("function hasAiConsent()") && html.includes("function setAiConsent("), "AI consent must be persisted and checked");
+assert.ok(appScript.includes("body:{question,consent:true}"), "web AI requests must send explicit consent");
+assert.ok(appScript.includes("if(!hasAiConsent())"), "web AI requests must stop when consent is absent");
+
+const manifest = JSON.parse(fs.readFileSync("app/app.webmanifest", "utf8"));
+assert.equal(manifest.start_url, "/app/", "PWA start URL must point to the app");
+assert.ok(manifest.icons.some(icon => icon.src === "/assets/arthanesia-icon-192.png"), "PWA must include a 192px PNG icon");
+assert.ok(manifest.icons.some(icon => icon.src === "/assets/arthanesia-icon-512.png"), "PWA must include a 512px PNG icon");
+
+const sw = fs.readFileSync("app/sw.js", "utf8");
+assert.ok(sw.includes("arthanesia-shell-v6"), "service worker cache must be versioned after install asset changes");
+
+const assistantFunction = fs.readFileSync("supabase/functions/artha-assistant/index.ts", "utf8");
+assert.ok(assistantFunction.includes("if (body.consent !== true)"), "AI backend must enforce explicit consent server-side");
+const androidApi = fs.readFileSync("mobile/android/app/src/main/java/id/arthanesia/app/SupabaseApi.kt", "utf8");
+assert.ok(androidApi.includes('.put("consent", true)'), "Android AI requests must send explicit consent");
+const androidApp = fs.readFileSync("mobile/android/app/src/main/java/id/arthanesia/app/MainActivity.kt", "utf8");
+assert.ok(androidApp.includes("aiConsentGranted") && androidApp.includes("ai_consent:"), "Android consent must be persisted per account");
+assert.ok(androidApp.includes('LocalDate.now(ZoneId.of("Asia/Jakarta"))'), "Android default and reporting dates must use Asia/Jakarta");
+assert.ok(androidApp.includes(".addOnCompleteListener { recognizer.close() }"), "Android OCR recognizer must be released after each scan");
+
+const website = fs.readFileSync("index.html", "utf8");
+assert.ok(website.includes('id="platforms"') && website.includes('href="/ios/"'), "website must explain iOS and platform availability");
+const iosGuide = fs.readFileSync("ios/index.html", "utf8");
+assert.ok(iosGuide.includes("Add to Home Screen") && iosGuide.includes("App Store"), "iOS guide must explain Safari installation and App Store status");
+
+const jakartaDateStart = appScript.indexOf("function jakartaDateKey(");
+const jakartaDateEnd = appScript.indexOf("\nfunction renderAchievements", jakartaDateStart);
+assert.ok(jakartaDateStart >= 0 && jakartaDateEnd > jakartaDateStart, "Jakarta date helper must exist");
+const dateSandbox = {};
+vm.runInNewContext(appScript.slice(jakartaDateStart, jakartaDateEnd) + "\nthis.dateKey = jakartaDateKey;", dateSandbox);
+assert.equal(dateSandbox.dateKey("2026-12-13T20:00:00Z"), "2026-12-14", "transaction dates must follow Jakarta time, not UTC");
+assert.ok(!html.includes('<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>'), "OCR engine must not block the initial app page load");
+assert.ok(!html.slice(html.indexOf("<style>"), html.indexOf("</style>")).includes("\\n"), "PWA style sheet must not contain escaped newline characters");
+assert.ok(html.includes(":focus-visible"), "interactive controls must have visible keyboard focus");
+assert.ok(html.includes("prefers-reduced-motion:reduce"), "UI must honor reduced-motion preferences");
+assert.ok(html.includes("min-height:44px"), "mobile controls must provide accessible touch targets");
+assert.ok(appScript.includes("async function ensureTesseract()"), "OCR engine must load only when a receipt scan is requested");
+assert.ok(appScript.includes("function jakartaDateKey("), "Jakarta date helper must exist for the initial transaction date");
+assert.ok(appScript.includes('$("txDate").value=jakartaDateKey(Date.now());'), "initial transaction date must use Asia/Jakarta, not UTC");
+assert.ok(appScript.includes('const date=$("txDate").value||jakartaDateKey(Date.now());'), "transaction date fallback must use Asia/Jakarta");
+assert.ok(appScript.includes('timeZone:"Asia/Jakarta",year:"numeric",month:"numeric"'), "zakat monthly/yearly summaries must use Asia/Jakarta calendar periods");
 const authRuleSource = appScript.split("\n").find(line => line.trim().startsWith("function shouldEnterAppFromAuthEvent("));
 assert.ok(authRuleSource, "auth recovery state rule must be present");
 const authSandbox = {};

@@ -77,7 +77,7 @@ internal data class MoneyEntry(
     val category: String,
     val amount: Long,
     val income: Boolean,
-    val date: String = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))),
+    val date: String = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta")).format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))),
     val currency: String = "IDR",
     val originalAmount: Double = amount.toDouble(),
     val fxRateToIdr: Double = 1.0,
@@ -139,11 +139,6 @@ private fun rememberValidatedInternet(): Boolean {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(245, 248, 251)
-        window.navigationBarColor = android.graphics.Color.rgb(245, 248, 251)
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility =
-            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         setContent { ArthanesiaApp() }
     }
 }
@@ -155,6 +150,9 @@ private fun ArthanesiaApp() {
     val appDatabase = remember { ArthanesiaDatabase(context) }
     val sessionStore = remember { SecureSessionStore(context) }
     var cloudSession by remember { mutableStateOf(sessionStore.load()) }
+    var aiConsentGranted by remember(cloudSession?.userId) {
+        mutableStateOf(cloudSession?.userId?.let { appDatabase.setting("ai_consent:$it") == "true" } ?: false)
+    }
     var syncRetryTrigger by remember { mutableStateOf(0) }
     val loggedIn = cloudSession != null
     val coroutineScope = rememberCoroutineScope()
@@ -241,7 +239,8 @@ private fun ArthanesiaApp() {
         if (uri != null) {
             runCatching { InputImage.fromFilePath(context, uri) }
                 .onSuccess { image ->
-                    TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image)
+                    val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                    recognizer.process(image)
                         .addOnSuccessListener { result ->
                             val parsed = TransactionIntelligence.fromReceipt(result.text)
                             receiptDraft = true
@@ -260,6 +259,7 @@ private fun ArthanesiaApp() {
                         .addOnFailureListener {
                             Toast.makeText(context, "Struk tidak dapat dibaca. Coba foto yang lebih jelas.", Toast.LENGTH_LONG).show()
                         }
+                        .addOnCompleteListener { recognizer.close() }
                 }
                 .onFailure {
                     Toast.makeText(context, "Foto tidak dapat dibuka.", Toast.LENGTH_LONG).show()
@@ -453,7 +453,13 @@ private fun ArthanesiaApp() {
                             Page.GOALS -> GoalsScreen(goals, onAdd = { showGoal = true })
                             Page.ZAKAT -> ZakatScreen(entries, fxMarketData)
                             Page.TAX -> TaxScreen(entries)
-                            Page.ASSISTANT -> AssistantScreen(balance, incomeTotal, expenseTotal, entries, business, cloudSession)
+                            Page.ASSISTANT -> AssistantScreen(
+                                balance, incomeTotal, expenseTotal, entries, business, cloudSession, aiConsentGranted,
+                                onAiConsentChange = { enabled ->
+                                    cloudSession?.userId?.let { appDatabase.saveSetting("ai_consent:$it", enabled.toString()) }
+                                    aiConsentGranted = enabled
+                                }
+                            )
                             Page.PROFILE -> ProfileScreen(owner, business, currency, dark, entries, goals,
                                 onCurrency = { currency = it; appDatabase.saveSetting("currency", it) },
                                 onTheme = { dark = !dark; appDatabase.saveSetting("dark", dark.toString()) },
@@ -1113,7 +1119,7 @@ private fun AnalyticsScreen(entries: List<MoneyEntry>, income: Long, expense: Lo
 }
 @Composable
 private fun CashflowCandleChart(entries: List<MoneyEntry>) {
-    val today = java.time.LocalDate.now()
+    val today = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta"))
     val start = today.minusDays(6)
     val format = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))
     fun dateOf(entry: MoneyEntry) = runCatching { java.time.LocalDate.parse(entry.date, format) }.getOrNull()
@@ -1270,7 +1276,7 @@ private fun ZakatScreen(entries: List<MoneyEntry>, market: MarketData?) {
     val retailPerGram = market?.antamRetailInclTaxIdrPerGram?.takeIf { it > 0 } ?: retailBasePerGram
     val nisabValue = if (buybackPerGram > 0) (85.0 * buybackPerGram).toLong() else 0L
 
-    val today = java.time.LocalDate.now()
+    val today = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta"))
     val year = today.year
     val monthStart = today.withDayOfMonth(1)
     val dateFormat = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))
@@ -1395,17 +1401,29 @@ private fun parseCurrencyAmount(raw: String): Double {
 private fun parseLong(s:String)=s.replace(Regex("[^0-9]"),"").toLongOrNull()?:0L
 
 @Composable
-private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries: List<MoneyEntry>, business: String, cloudSession: CloudSession?) {
+private fun AssistantScreen(
+    balance: Long,
+    income: Long,
+    expense: Long,
+    entries: List<MoneyEntry>,
+    business: String,
+    cloudSession: CloudSession?,
+    aiConsentGranted: Boolean,
+    onAiConsentChange: (Boolean) -> Unit
+) {
     var question by remember { mutableStateOf("") }
     var conversation by remember { mutableStateOf(listOf("Artha AI sedang menyiapkan analisis online...")) }
     var cloudBusy by remember { mutableStateOf(false) }
     var aiConnected by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(cloudSession?.userId) {
+    LaunchedEffect(cloudSession?.userId, aiConsentGranted) {
         val session = cloudSession
         if (session == null) {
             conversation = listOf("Masuk ke akun Arthanesia untuk menggunakan analisis AI online.")
+            aiConnected = false
+        } else if (!aiConsentGranted) {
+            conversation = listOf("Analisis AI online belum diaktifkan. Baca penjelasan privasi lalu nyalakan izin bila Anda setuju.")
             aiConnected = false
         } else {
             cloudBusy = true
@@ -1428,6 +1446,10 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
 
     fun askCloud(questionText: String) {
         val session = cloudSession ?: return
+        if (!aiConsentGranted) {
+            conversation = listOf("Aktifkan izin analisis AI terlebih dahulu sebelum mengirim ringkasan transaksi ke layanan cloud.")
+            return
+        }
         val prompt = questionText.trim()
         if (prompt.isBlank() || cloudBusy) return
         question = ""
@@ -1472,10 +1494,43 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
             }
         }
         Text(
-            "Privasi: Artha AI menerima ringkasan angka dan kategori transaksi. Foto struk serta deskripsi transaksi tidak dikirim.",
+            "Privasi: Artha AI hanya menerima ringkasan angka dan kategori transaksi. Foto struk, deskripsi transaksi, dan kata sandi tidak dikirim.",
             fontSize = 9.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Card(
+            shape = RoundedCornerShape(17.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Persetujuan penggunaan AI", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Saat izin diaktifkan, ringkasan total pemasukan/pengeluaran, kategori, dan arus kas harian akun Anda dikirim ke layanan Google Gemini untuk dianalisis. Foto struk dan deskripsi transaksi tidak dikirim. Anda dapat mencabut izin kapan saja.",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = aiConsentGranted,
+                        onCheckedChange = onAiConsentChange,
+                        enabled = cloudSession != null && !cloudBusy
+                    )
+                    Text(
+                        if (aiConsentGranted) "Saya mengizinkan analisis AI online" else "Saya setuju mengirim ringkasan angka ke AI online",
+                        modifier = Modifier.weight(1f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (aiConsentGranted) {
+                    TextButton(
+                        onClick = { onAiConsentChange(false) },
+                        enabled = !cloudBusy,
+                        contentPadding = PaddingValues(0.dp)
+                    ) { Text("Cabut izin analisis AI", fontSize = 10.sp) }
+                }
+            }
+        }
         Card(shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 conversation.forEachIndexed { index, msg ->
@@ -1499,7 +1554,7 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
         ).forEach { suggestion ->
             AssistChip(
                 onClick = { askCloud(suggestion) },
-                enabled = cloudSession != null && !cloudBusy,
+                enabled = cloudSession != null && aiConsentGranted && !cloudBusy,
                 label = { Text(suggestion, fontSize = 10.sp) },
                 leadingIcon = { Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(15.dp)) }
             )
@@ -1509,7 +1564,7 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
             onValueChange = { question = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Tanyakan sesuatu tentang usaha Anda") },
-            enabled = cloudSession != null && !cloudBusy,
+            enabled = cloudSession != null && aiConsentGranted && !cloudBusy,
             minLines = 2
         )
         Button(
@@ -1517,7 +1572,7 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
                 val prompt = question.ifBlank { "Perbarui analisis otomatis kondisi keuangan usaha saya." }
                 askCloud(prompt)
             },
-            enabled = cloudSession != null && !cloudBusy,
+            enabled = cloudSession != null && aiConsentGranted && !cloudBusy,
             modifier = Modifier.fillMaxWidth()
         ) {
             if (cloudBusy) CircularProgressIndicator(Modifier.size(17.dp), color = Color.White, strokeWidth = 2.dp)
@@ -1598,7 +1653,7 @@ private fun ProfileScreen(
 @Composable
 private fun AchievementsPanel(entries: List<MoneyEntry>, goals: List<SavingGoal>) {
     val formatter = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))
-    val today = java.time.LocalDate.now()
+    val today = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta"))
     val recentDays = entries.mapNotNull { entry ->
         runCatching { java.time.LocalDate.parse(entry.date, formatter) }.getOrNull()
     }.filter { !it.isBefore(today.minusDays(6)) && !it.isAfter(today) }.distinct().size
@@ -1886,7 +1941,7 @@ private fun GoalDialog(onDismiss: () -> Unit, onSave: (SavingGoal) -> Unit) {
 
 @Composable
 private fun TaxScreen(entries: List<MoneyEntry>) {
-    val year = java.time.LocalDate.now().year
+    val year = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta")).year
     val annualGross = entries.filter { it.income && it.date.contains(year.toString()) }.sumOf { it.amount }
     var deductions by remember { mutableStateOf("") }
     val net = (annualGross - parseLong(deductions)).coerceAtLeast(0L)
