@@ -7,6 +7,7 @@ Arthanesia is a financial-management product for Indonesian small businesses. Th
 - Website: https://arthanesia.github.io/
 - Web app: https://arthanesia.github.io/app/
 - Android download: https://arthanesia.github.io/download/
+- iPhone/iPad installation guide: https://arthanesia.github.io/ios/
 - Admin sign-in: https://arthanesia.github.io/admin/
 - Privacy policy: https://arthanesia.github.io/privacy/
 - Terms: https://arthanesia.github.io/terms/
@@ -35,7 +36,7 @@ Included:
 - Professional A4 bookkeeping PDF, Android print dialog, and CSV export.
 - Cashflow summary and transaction-derived seven-day candlestick chart.
 - Gold zakat calculator using the 85g nisab, one-year haul check, 2.5% rate, and ANTAM retail/buyback reference feed; the nisab uses ANTAM buyback as cited by BAZNAS. Income zakat uses BAZNAS 2026 threshold.
-- Artha AI online analysis through the authenticated Supabase Edge Function; only transaction aggregates/category totals are sent to Gemini, while receipt photos and descriptions are excluded. Requires `GEMINI_API_KEY` in Supabase Edge Function Secrets.
+- Optional Artha AI online analysis through the authenticated Supabase Edge Function. The user must explicitly grant consent before transaction aggregates (amounts, category/type totals, and dates) are sent to Gemini; receipt photos and transaction descriptions are excluded. Consent is stored per user on the device and can be revoked. Requires `GEMINI_API_KEY` in Supabase Edge Function Secrets.
 
 Build requirements: JDK 17, Android SDK Platform 36, Android Build Tools 36.0.0, and Gradle 9.3.1.
 
@@ -59,10 +60,15 @@ The installable PWA lives at `app/`. It uses Supabase email/password authenticat
 - In-browser receipt OCR using Tesseract.js; the selected image is processed in the browser and not uploaded or stored as an attachment.
 - VoiceCash via the browser Web Speech API where supported; browser speech recognition may depend on an online recognition service.
 - CSV export and browser print-to-PDF.
-- Authenticated Artha AI invocation. The server sends transaction aggregates only; receipt photos and descriptions are excluded.
+- Optional Artha AI invocation after an explicit, revocable consent choice. The server enforces `consent: true` before reading transactions and sends transaction aggregates only; receipt photos and descriptions are excluded.
 
-The web app is a production MVP, not yet feature parity with every native screen. Receipt OCR and VoiceCash now provide prefilled transaction suggestions in the browser; Android uses on-device ML Kit OCR and native speech recognition. On both clients, users review suggested values before saving.
+The web app is a cross-platform PWA available in desktop/mobile browsers and installable from Safari on iPhone/iPad. It remains an MVP and does not yet have feature parity with every native Android screen. Receipt OCR and VoiceCash now provide prefilled transaction suggestions in the browser; Android uses on-device ML Kit OCR and native speech recognition. On both clients, users review suggested values before saving.
 
+## iPhone and iPad (iOS)
+
+Arthanesia is available on iPhone and iPad as an installable web app (PWA). Open https://arthanesia.github.io/ios/ in Safari and follow the steps: Share → Add to Home Screen → enable Open as Web App → Add. The PWA uses the same /app/ web application and Supabase account.
+
+**This is not a native Apple App Store application.** No iOS SwiftUI/Xcode build, Apple signing, or App Store submission is included in this repository yet. Some browser APIs such as speech recognition may behave differently in iOS Safari; online login, cloud sync, FX, market data, and AI need internet access.
 ## Supabase production backend
 
 Project: `arthanesia-production`  
@@ -84,7 +90,7 @@ Edge Function source files (deployment status must be revalidated after the proj
 - `market-data`: gold spot + currency reference rates.
 - `admin-dashboard`: checks server-managed `app_metadata.role=admin`, writes audit events, and returns limited profile records + aggregate counts (not transaction rows).
 - `admin-support-transactions`: requires an owner-approved, live, time-limited support request bound to the requesting admin; writes audit before returning limited transaction details.
-- `artha-assistant`: requires an authenticated user and explicit `consent: true`; queries the caller's RLS-protected rows and sends aggregates to Gemini only.
+- `artha-assistant`: requires an authenticated user and server-enforced `consent: true`; queries the caller's RLS-protected rows and sends aggregates to Gemini only.
 
 ## Remaining owner setup for full production operation
 
@@ -93,7 +99,8 @@ Edge Function source files (deployment status must be revalidated after the proj
 3. **Auth URLs/email:** in Supabase Auth settings, allow `https://arthanesia.github.io/app/` as a redirect URL and verify that email confirmation mail delivery is configured.
 4. **Supabase availability:** `arthanesia-production` has been restored and is `ACTIVE_HEALTHY`. Review live Auth redirect URLs, Storage, Edge Functions, logs, and Security Advisor findings before public launch. The Free Plan can still auto-pause after a week of low activity; the GitHub heartbeat is best-effort and scheduled workflows in public repositories can be disabled after 60 days without repository activity. A paid Supabase plan avoids inactivity auto-pausing.
 5. **Android signing:** add GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Never commit the keystore or passwords.
-6. **Device QA:** test APK installation, account verification, network/offline sync (including queued deletions), transaction deletion, print-to-PDF, OCR, and VoiceCash on actual Android devices before a public stable release.
+6. **Device QA:** test APK installation, account verification, network/offline sync (including queued deletions), transaction deletion, print-to-PDF, OCR, VoiceCash, and the AI consent/revocation flow on actual Android devices before a public stable release. Verify the iOS PWA on current iPhone/iPad Safari too.
+7. **Auth hardening:** enable Supabase Leaked Password Protection; it was still reported disabled by the Security Advisor on 2026-12-14.
 
 ## Important data/provider limitations
 
