@@ -60,6 +60,9 @@ vm.runInNewContext(appScript.slice(jakartaDateStart, jakartaDateEnd) + "\nthis.d
 assert.equal(dateSandbox.dateKey("2026-12-13T20:00:00Z"), "2026-12-14", "transaction dates must follow Jakarta time, not UTC");
 assert.ok(!html.includes('<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>'), "OCR engine must not block the initial app page load");
 assert.ok(!html.slice(html.indexOf("<style>"), html.indexOf("</style>")).includes("\\n"), "PWA style sheet must not contain escaped newline characters");
+assert.ok(html.includes(":focus-visible"), "interactive controls must have visible keyboard focus");
+assert.ok(html.includes("prefers-reduced-motion:reduce"), "UI must honor reduced-motion preferences");
+assert.ok(html.includes("min-height:44px"), "mobile controls must provide accessible touch targets");
 assert.ok(appScript.includes("async function ensureTesseract()"), "OCR engine must load only when a receipt scan is requested");
 assert.ok(appScript.includes("function jakartaDateKey("), "Jakarta date helper must exist for the initial transaction date");
 assert.ok(appScript.includes('$("txDate").value=jakartaDateKey(Date.now());'), "initial transaction date must use Asia/Jakarta, not UTC");
