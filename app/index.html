@@ -1,9 +1,14 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f4f8fc"><meta name="description" content="Arthanesia Web App — pembukuan dan perencanaan keuangan usaha.">
-<link rel="manifest" href="./manifest.webmanifest"><title>Arthanesia App</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f8fc"><meta name="description" content="Arthanesia — pembukuan dan perencanaan keuangan usaha untuk Android, iPhone, iPad, dan web.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Arthanesia">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/arthanesia-icon-192.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://ixihqkifpmxruvjyfnrk.supabase.co">
+<title>Arthanesia App</title>
 <style>
 :root{--ink:#102a43;--muted:#536b83;--line:#dce6ef;--purple:#0070ba;--deep:#003087;--bg:#f4f8fc;--green:#008a68;--red:#d9485f;--gold:#b9822e;--card:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}.wrap{width:min(1180px,calc(100% - 32px));margin:auto}.top{height:70px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}.brand{display:flex;align-items:center;gap:10px;font-weight:850;font-size:18px}.logo{height:36px;width:36px;border-radius:11px;background:linear-gradient(135deg,#0070ba,#003087);color:#fff;display:grid;place-items:center;font-weight:900}.topright{display:flex;align-items:center;gap:12px}.muted{color:var(--muted)}.small{font-size:10px}.btn{padding:10px 14px;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:750;font-size:11px;color:var(--ink)}.btn.primary{background:var(--purple);border-color:var(--purple);color:#fff}.btn.danger{color:var(--red)}.auth{min-height:calc(100vh - 70px);display:grid;place-items:center;padding:25px}.authcard{width:min(100%,420px);background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 20px 70px #28265f0f}.authcard h1{font-size:25px;letter-spacing:-.8px;margin:9px 0 4px}.field{display:grid;gap:5px;margin:11px 0}.field label{font-size:10px;font-weight:750;color:var(--muted)}.field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px #5b55df12}.autherror,.notice{padding:10px 12px;border-radius:10px;background:#fff1f3;color:#a63b50;font-size:11px;margin-top:10px}.layout{display:grid;grid-template-columns:220px 1fr;gap:22px;padding:24px 0 40px}.side{background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px;height:max-content;position:sticky;top:90px}.navitem{width:100%;text-align:left;border:0;background:transparent;padding:12px;border-radius:10px;color:var(--muted);font-size:12px;font-weight:700}.navitem.active,.navitem:hover{background:#e8f3fb;color:var(--purple)}.content{min-width:0}.heading{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:18px}.heading h1{font-size:24px;letter-spacing:-.7px;margin:0}.heading p{color:var(--muted);font-size:11px;margin:4px 0}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:15px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px}.cardlabel{font-size:10px;color:var(--muted)}.cardvalue{font-size:23px;font-weight:850;letter-spacing:-.5px;margin-top:6px}.positive{color:var(--green)}.negative{color:var(--red)}.section{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px;margin-bottom:14px}.secthead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.secthead h2{font-size:14px;margin:0}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:11px;min-width:700px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #eff0f5}th{font-size:9px;color:var(--muted);font-weight:800;background:#fafaff}.amount{text-align:right;font-weight:750;white-space:nowrap}.pill{display:inline-block;padding:4px 8px;background:#eef8f4;color:var(--green);border-radius:20px;font-size:9px;font-weight:800}.pill.red{background:#fff1f3;color:var(--red)}.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 12px}.formgrid .full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap}.rates{font-size:10px;color:var(--muted)}.empty{text-align:center;padding:28px;color:var(--muted);font-size:12px}.chat{display:flex;flex-direction:column;gap:9px;max-height:360px;overflow:auto}.bubble{padding:11px 13px;border-radius:13px;background:#f1f2f7;max-width:85%;font-size:12px;white-space:pre-wrap}.bubble.user{align-self:flex-end;background:#e8f3fb}.bubble.ai{align-self:flex-start}.tabbar{display:none}.footer{padding:15px 0 28px;color:var(--muted);font-size:10px}
 .entry-tools{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:7px 0 11px}
@@ -69,6 +74,22 @@ html{background:var(--bg);scroll-behavior:smooth}body{font-size:14px;line-height
 @media(max-width:420px){.fx-fields{grid-template-columns:1fr}.fx-result{grid-column:auto}.market-grid{grid-template-columns:1fr}.fx-widget{padding:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 
+/* Mobile browser and iOS web-app refinements */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;min-height:100%}
+button,input,select,textarea{font-size:16px}
+@supports(padding:max(0px)){
+  .top{height:calc(70px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+  .tabbar{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+}
+.ai-consent-panel{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:14px;margin:10px 0}
+.ai-consent-row{display:flex;align-items:flex-start;gap:11px;cursor:pointer}
+.ai-consent-row input{width:19px;height:19px;accent-color:var(--purple);margin:2px 0 0;flex:0 0 auto}
+.ai-consent-copy{display:grid;gap:4px}
+.ai-consent-copy strong{font-size:12px}
+.ai-consent-copy small{color:var(--muted);font-size:10px;line-height:1.55}
+:root[data-theme="dark"] .ai-consent-panel{background:#102337;border-color:var(--line)}
+@media(max-width:600px){.topright{gap:6px}.topright .btn{padding:8px 10px}.authcard{padding:20px}.ai-consent-panel{padding:12px}}
 </style>\n</head>
 <body>
 <header class="top"><div class="wrap" style="display:flex;justify-content:space-between;align-items:center"><a class="brand" href="/" style="text-decoration:none;color:inherit"><span class="logo">A</span>Arthanesia <span class="muted" style="font-weight:500;font-size:12px">/ App</span></a><div class="topright"><button id="themeToggle" class="btn" type="button" aria-label="Ganti tema">☾</button><span id="accountEmail" class="small muted"></span><button id="signOut" class="btn hidden">Keluar</button></div></div></header>
@@ -171,16 +192,23 @@ html{background:var(--bg);scroll-behavior:smooth}body{font-size:14px;line-height
 <section class="section"><div class="secthead"><h2>Riwayat transaksi</h2><input id="searchTx" placeholder="Cari transaksi..." style="max-width:210px;padding:8px 10px;border:1px solid var(--line);border-radius:9px"></div><div id="transactionRows" class="tablewrap"></div></section>
 </section>
 <section id="page-assistant" class="page hidden">
-<div class="heading"><div><h1>Artha AI</h1><p>Analisis keuangan usaha.</p></div></div>
-<section class="section"><div id="aiStatus" class="smart-status">AI online akan menganalisis ringkasan keuangan saat halaman ini dibuka.</div><div id="aiMessages" class="chat"><div class="bubble ai">Analisis keuangan akan dimuat otomatis.</div></div>
-<div class="field"><label>Pertanyaan lanjutan</label><textarea id="aiQuestion" rows="3" placeholder="Apa pengeluaran terbesar saya bulan ini?"></textarea></div>
-<div id="aiError" class="notice hidden"></div><button id="askAi" class="btn primary no-print" style="margin-top:12px">Tanya Artha AI online</button><p class="small muted">AI menganalisis ringkasan angka. Foto struk dan deskripsi transaksi tidak dikirim.</p></section>
+<div class="heading"><div><h1>Artha AI</h1><p>Analisis keuangan usaha dengan kendali privasi di tangan Anda.</p></div></div>
+<section class="section">
+<div class="ai-consent-panel">
+<label class="ai-consent-row" for="aiConsent"><input id="aiConsent" type="checkbox"><span class="ai-consent-copy"><strong>Izinkan analisis AI online</strong><small>Jika diaktifkan, ringkasan nominal, jenis transaksi, kategori, dan tanggal transaksi akun Anda dikirim ke Google Gemini untuk dianalisis. Foto struk, deskripsi transaksi, password, dan data rekening tidak dikirim. Izin dapat dicabut kapan saja.</small></span></label>
+</div>
+<div id="aiStatus" class="smart-status" aria-live="polite">AI belum diizinkan. Aktifkan persetujuan di atas untuk memulai analisis.</div>
+<div id="aiMessages" class="chat" aria-live="polite"><div class="bubble ai">Belum ada analisis yang dijalankan.</div></div>
+<div class="field"><label for="aiQuestion">Pertanyaan lanjutan</label><textarea id="aiQuestion" rows="3" placeholder="Apa pengeluaran terbesar saya bulan ini?"></textarea></div>
+<div id="aiError" class="notice hidden"></div><button id="askAi" class="btn primary no-print" style="margin-top:12px" disabled>Tanya Artha AI online</button>
+<p class="small muted">AI online adalah fitur opsional. Hasilnya merupakan alat bantu, bukan nasihat keuangan, pajak, atau hukum.</p>
+</section>
 </section>
 <section id="page-profile" class="page hidden">
 <div class="heading"><div><h1>Profil & preferensi</h1><p>Pengaturan ruang kerja akun.</p></div></div>
 <section class="section"><div class="field"><label>Nama pemilik</label><input id="profileName"></div><div class="field"><label>Nama usaha</label><input id="profileBusiness"></div><div class="field"><label>Mata uang default</label><select id="profileCurrency"><option>IDR</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>SGD</option><option>AUD</option><option>MYR</option></select></div><button id="saveProfile" class="btn primary no-print">Simpan profil</button><div id="profileMessage" class="small muted" style="margin-top:10px"></div></section>
 <section class="section"><div class="secthead"><h2>Pengalaman & pencapaian</h2><span class="small muted">Progres aktivitas akun</span></div><div id="achievementPanel"></div></section>
-<section class="section"><div class="secthead"><h2>Privasi & AI online</h2></div><p class="small muted">AI menerima ringkasan angka transaksi. Foto struk, password, dan data rekening tidak dikirim.</p></section>
+<section class="section"><div class="secthead"><h2>Privasi & AI online</h2></div><p class="small muted">Izin AI disimpan per akun pada perangkat ini. Saat izin dicabut, permintaan AI berikutnya dihentikan. Foto struk dan deskripsi transaksi tidak dikirim.</p><button id="revokeAiConsent" class="btn danger no-print" type="button">Cabut izin analisis AI</button><p id="profileAiConsentStatus" class="small muted" aria-live="polite" style="margin-top:8px">Izin AI belum aktif.</p></section>
 </section>
 </div>
 </div>
@@ -200,12 +228,47 @@ let user=null,profile=null,rows=[],market=null,signup=false,transactionSource="m
 const money=v=>"Rp"+Math.round(Number(v||0)).toLocaleString("id-ID");
 function show(el){$(el).classList.remove("hidden")}function hide(el){$(el).classList.add("hidden")}
 function msg(id,text){$(id).textContent=text;show(id)}
+function aiConsentKey(){return user?.id?("arthanesia-ai-consent-v1:"+user.id):null}
+function hasAiConsent(){const key=aiConsentKey();try{return !!key&&localStorage.getItem(key)==="true"}catch(_){return false}}
+function updateAiConsentUI(){
+ const granted=hasAiConsent();
+ if($("aiConsent"))$("aiConsent").checked=granted;
+ if($("askAi"))$("askAi").disabled=!granted||!user||aiBusy;
+ if($("revokeAiConsent"))$("revokeAiConsent").classList.toggle("hidden",!granted);
+ if($("profileAiConsentStatus"))$("profileAiConsentStatus").textContent=granted?"Izin AI online aktif untuk akun ini di perangkat ini.":"Izin AI online belum aktif.";
+}
+function setAiConsent(granted){
+ const key=aiConsentKey();
+ if(!key){if($("aiStatus"))$("aiStatus").textContent="Masuk ke akun untuk mengatur izin AI.";return}
+ try{if(granted)localStorage.setItem(key,"true");else localStorage.removeItem(key)}catch(_){msg("aiError","Browser tidak dapat menyimpan pengaturan izin. Periksa pengaturan privasi browser.");return}
+ aiAutoRequested=false;
+ updateAiConsentUI();
+ if(!granted){
+  $("aiMessages").innerHTML='<div class="bubble ai">Izin AI telah dicabut. Tidak ada permintaan baru yang akan dikirim.</div>';
+  $("aiStatus").textContent="Izin dicabut. Analisis AI online berhenti sampai Anda mengaktifkannya kembali.";
+  hide("aiError");
+ }else{
+  $("aiStatus").textContent="Izin aktif. Ringkasan transaksi akan dikirim ke AI untuk analisis.";
+  if(activePage==="assistant"&&user){
+   aiAutoRequested=true;
+   runAiAnalysis("Analisis otomatis kondisi keuangan saya bulan ini. Berikan kondisi usaha, temuan utama, risiko beserta levelnya, peluang perbaikan, dan tiga prioritas tindakan.");
+  }
+ }
+}
 function setPage(name){
   activePage=name;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));show("page-"+name);
   document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===name));
   if(user&&name==="overview")loadMarket({scope:"all",silent:!!market});
   if(user&&name==="transactions")loadMarket({scope:"fx",silent:!!market});
-  if(name==="assistant"&&user&&!aiAutoRequested){aiAutoRequested=true;runAiAnalysis("Analisis otomatis kondisi keuangan saya bulan ini. Berikan kondisi usaha, temuan utama, risiko beserta levelnya, peluang perbaikan, dan tiga prioritas tindakan.");}
+  if(name==="assistant"&&user){
+   updateAiConsentUI();
+   if(hasAiConsent()&&!aiAutoRequested){
+    aiAutoRequested=true;
+    runAiAnalysis("Analisis otomatis kondisi keuangan saya bulan ini. Berikan kondisi usaha, temuan utama, risiko beserta levelnya, peluang perbaikan, dan tiga prioritas tindakan.");
+   }else if(!hasAiConsent()){
+    $("aiStatus").textContent="AI online belum diizinkan. Aktifkan persetujuan sebelum analisis dimulai.";
+   }
+  }
  }
 function showApp(){hide("authView");show("appView");show("signOut");$("accountEmail").textContent=user.email||"";setPage("overview")}
 function showAuth(text=""){show("authView");hide("appView");hide("signOut");if(text)msg("authMessage",text)}
@@ -443,9 +506,14 @@ function render(){
  $("syncStamp").textContent=rows.length+" transaksi tersimpan di cloud";
  renderAchievements();renderZakat();
 }
+function jakartaDateKey(value){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(value));
+ const get=type=>parts.find(part=>part.type===type)?.value||"";
+ return get("year")+"-"+get("month")+"-"+get("day");
+}
 function renderAchievements(){
  const txCount=rows.length,cats=new Set(rows.map(x=>x.category).filter(Boolean)).size,income=rows.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount_base||0),0),expense=rows.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount_base||0),0);
- const activeDays=new Set(rows.filter(x=>Date.now()-new Date(x.occurred_at).getTime()<=7*86400000).map(x=>new Date(x.occurred_at).toISOString().slice(0,10))).size;
+ const activeDays=new Set(rows.filter(x=>Date.now()-new Date(x.occurred_at).getTime()<=7*86400000).map(x=>jakartaDateKey(x.occurred_at))).size;
  const badges=[["🧾","Langkah pertama","Catat transaksi pertamamu",Math.min(txCount,1),1],["📚","Pembukuan konsisten","Kumpulkan 10 transaksi",Math.min(txCount,10),10],["🧭","Kenali pola usaha","Gunakan 4 kategori transaksi",Math.min(cats,4),4],["📅","Aktif mingguan","Catat pada 5 hari berbeda dalam 7 hari",Math.min(activeDays,5),5],["💰","Pemasukan pertama","Catat pemasukan minimal Rp1 juta",income>=1000000?1:0,1],["🌱","Arus kas positif","Pemasukan di atas pengeluaran dengan 5+ transaksi",txCount>=5&&income>expense?1:0,1]];
  const unlocked=badges.filter(x=>x[3]>=x[4]).length,xp=txCount*10+unlocked*25,level=Math.floor(xp/250)+1,progress=xp%250;
  $("achievementPanel").innerHTML='<div class="xp-card"><div class="xp-level">'+level+'</div><div style="flex:1"><strong>Level '+level+' · Pengelola Usaha</strong><div class="small muted">'+xp+' XP · '+unlocked+'/'+badges.length+' badge terbuka</div><div class="achievement-progress" style="margin-top:7px"><span style="width:'+(progress/250*100)+'%"></span></div><div class="small muted" style="margin-top:4px">'+progress+'/250 XP menuju level berikutnya</div></div></div><div class="achievement-grid">'+badges.map(b=>{const ok=b[3]>=b[4];return '<div class="achievement '+(ok?'unlocked':'')+'"><div style="display:flex;align-items:center;gap:7px"><span style="font-size:19px">'+b[0]+'</span><span class="achievement-title" style="flex:1">'+b[1]+'</span><span class="small '+(ok?'positive':'muted')+'">'+(ok?'TERBUKA':b[3]+'/'+b[4])+'</span></div><div class="achievement-desc">'+b[2]+'</div>'+(ok?'':'<div class="achievement-progress"><span style="width:'+Math.min(100,b[3]/b[4]*100)+'%"></span></div>')+'</div>'}).join("")+'</div><p class="small muted" style="margin:10px 0 0">XP dan badge bertambah otomatis dari aktivitas transaksi yang tersimpan di akun Anda.</p>';
@@ -577,12 +645,17 @@ $("saveProfile").addEventListener("click",async()=>{
 });
 async function runAiAnalysis(question){
  if(!user||aiBusy)return;
+ if(!hasAiConsent()){
+  if($("aiStatus"))$("aiStatus").textContent="Aktifkan izin analisis AI online sebelum mengirim ringkasan transaksi.";
+  updateAiConsentUI();
+  return;
+ }
  hide("aiError");aiBusy=true;
  const button=$("askAi");button.disabled=true;button.textContent="Menghubungkan AI online...";
  if(question&&!question.startsWith("Analisis otomatis"))addBubble(question,"user");
  if($("aiStatus"))$("aiStatus").textContent="Mengirim ringkasan transaksi ke layanan AI cloud...";
  try{
-  const {data,error}=await sb.functions.invoke("artha-assistant",{body:{question}});
+  const {data,error}=await sb.functions.invoke("artha-assistant",{body:{question,consent:true}});
   if(error){
    let detail=error.message||"AI online belum tersedia.";
    const response=error.context;
@@ -597,8 +670,10 @@ async function runAiAnalysis(question){
  }catch(error){
   msg("aiError",error.message||"AI online belum tersedia. Pastikan GEMINI_API_KEY sudah diatur pada Supabase.");
   if($("aiStatus"))$("aiStatus").textContent="AI online belum tersambung. Tidak ada analisis lokal yang dijalankan.";
- }finally{aiBusy=false;button.disabled=false;button.textContent="Tanya Artha AI online";}
+ }finally{aiBusy=false;button.disabled=false;button.textContent="Tanya Artha AI online";updateAiConsentUI();}
 }
+$("aiConsent").addEventListener("change",event=>setAiConsent(event.target.checked));
+$("revokeAiConsent").addEventListener("click",()=>setAiConsent(false));
 $("askAi").addEventListener("click",()=>{const question=$("aiQuestion").value.trim()||"Perbarui analisis otomatis kondisi keuangan usaha saya."; $("aiQuestion").value="";runAiAnalysis(question);});
 function addBubble(text,who){const div=document.createElement("div");div.className="bubble "+who;div.textContent=text;$("aiMessages").appendChild(div);div.scrollIntoView({block:"nearest"});}
 $("txDate").value=new Date().toISOString().slice(0,10);
