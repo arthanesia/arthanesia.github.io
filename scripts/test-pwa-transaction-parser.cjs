@@ -17,6 +17,13 @@ assert.ok(html.includes('sb?.auth.onAuthStateChange(handleAuthStateChange);'), "
 assert.ok(!html.includes('sb?.auth.getSession().then('), "parallel getSession entry must not race the recovery callback");
 assert.ok(html.includes('function shouldEnterAppFromAuthEvent('), "auth event entry rules must be testable");
 assert.ok(html.includes('identities.length===0'), "duplicate email sign-up must be recognized");
+
+
+for (const [index, match] of inlineScripts.entries()) {
+  new vm.Script(match[1], { filename: `app/index.html inline script ${index + 1}` });
+}
+
+const appScript = inlineScripts.map(match => match[1]).join("\n");
 assert.ok(html.includes('id="aiConsent"'), "AI analysis must expose an explicit consent control");
 assert.ok(html.includes('id="revokeAiConsent"'), "AI consent must be revocable from profile");
 assert.ok(html.includes('href="./app.webmanifest"'), "PWA must link to the actual app.webmanifest file");
@@ -51,12 +58,12 @@ assert.ok(jakartaDateStart >= 0 && jakartaDateEnd > jakartaDateStart, "Jakarta d
 const dateSandbox = {};
 vm.runInNewContext(appScript.slice(jakartaDateStart, jakartaDateEnd) + "\nthis.dateKey = jakartaDateKey;", dateSandbox);
 assert.equal(dateSandbox.dateKey("2026-12-13T20:00:00Z"), "2026-12-14", "transaction dates must follow Jakarta time, not UTC");
-
-for (const [index, match] of inlineScripts.entries()) {
-  new vm.Script(match[1], { filename: `app/index.html inline script ${index + 1}` });
-}
-
-const appScript = inlineScripts.map(match => match[1]).join("\n");
+assert.ok(!html.includes('<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>'), "OCR engine must not block the initial app page load");
+assert.ok(appScript.includes("async function ensureTesseract()"), "OCR engine must load only when a receipt scan is requested");
+assert.ok(appScript.includes("function jakartaDateKey("), "Jakarta date helper must exist for the initial transaction date");
+assert.ok(appScript.includes('$("txDate").value=jakartaDateKey(Date.now());'), "initial transaction date must use Asia/Jakarta, not UTC");
+assert.ok(appScript.includes('const date=$("txDate").value||jakartaDateKey(Date.now());'), "transaction date fallback must use Asia/Jakarta");
+assert.ok(appScript.includes('timeZone:"Asia/Jakarta",year:"numeric",month:"numeric"'), "zakat monthly/yearly summaries must use Asia/Jakarta calendar periods");
 const authRuleSource = appScript.split("\n").find(line => line.trim().startsWith("function shouldEnterAppFromAuthEvent("));
 assert.ok(authRuleSource, "auth recovery state rule must be present");
 const authSandbox = {};
