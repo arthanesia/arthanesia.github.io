@@ -155,6 +155,9 @@ private fun ArthanesiaApp() {
     val appDatabase = remember { ArthanesiaDatabase(context) }
     val sessionStore = remember { SecureSessionStore(context) }
     var cloudSession by remember { mutableStateOf(sessionStore.load()) }
+    var aiConsentGranted by remember(cloudSession?.userId) {
+        mutableStateOf(cloudSession?.userId?.let { appDatabase.setting("ai_consent:$it") == "true" } ?: false)
+    }
     var syncRetryTrigger by remember { mutableStateOf(0) }
     val loggedIn = cloudSession != null
     val coroutineScope = rememberCoroutineScope()
@@ -453,7 +456,13 @@ private fun ArthanesiaApp() {
                             Page.GOALS -> GoalsScreen(goals, onAdd = { showGoal = true })
                             Page.ZAKAT -> ZakatScreen(entries, fxMarketData)
                             Page.TAX -> TaxScreen(entries)
-                            Page.ASSISTANT -> AssistantScreen(balance, incomeTotal, expenseTotal, entries, business, cloudSession)
+                            Page.ASSISTANT -> AssistantScreen(
+                                balance, incomeTotal, expenseTotal, entries, business, cloudSession, aiConsentGranted,
+                                onAiConsentChange = { enabled ->
+                                    cloudSession?.userId?.let { appDatabase.saveSetting("ai_consent:$it", enabled.toString()) }
+                                    aiConsentGranted = enabled
+                                }
+                            )
                             Page.PROFILE -> ProfileScreen(owner, business, currency, dark, entries, goals,
                                 onCurrency = { currency = it; appDatabase.saveSetting("currency", it) },
                                 onTheme = { dark = !dark; appDatabase.saveSetting("dark", dark.toString()) },
@@ -1395,17 +1404,29 @@ private fun parseCurrencyAmount(raw: String): Double {
 private fun parseLong(s:String)=s.replace(Regex("[^0-9]"),"").toLongOrNull()?:0L
 
 @Composable
-private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries: List<MoneyEntry>, business: String, cloudSession: CloudSession?) {
+private fun AssistantScreen(
+    balance: Long,
+    income: Long,
+    expense: Long,
+    entries: List<MoneyEntry>,
+    business: String,
+    cloudSession: CloudSession?,
+    aiConsentGranted: Boolean,
+    onAiConsentChange: (Boolean) -> Unit
+) {
     var question by remember { mutableStateOf("") }
     var conversation by remember { mutableStateOf(listOf("Artha AI sedang menyiapkan analisis online...")) }
     var cloudBusy by remember { mutableStateOf(false) }
     var aiConnected by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(cloudSession?.userId) {
+    LaunchedEffect(cloudSession?.userId, aiConsentGranted) {
         val session = cloudSession
         if (session == null) {
             conversation = listOf("Masuk ke akun Arthanesia untuk menggunakan analisis AI online.")
+            aiConnected = false
+        } else if (!aiConsentGranted) {
+            conversation = listOf("Analisis AI online belum diaktifkan. Baca penjelasan privasi lalu nyalakan izin bila Anda setuju.")
             aiConnected = false
         } else {
             cloudBusy = true
@@ -1428,6 +1449,10 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
 
     fun askCloud(questionText: String) {
         val session = cloudSession ?: return
+        if (!aiConsentGranted) {
+            conversation = listOf("Aktifkan izin analisis AI terlebih dahulu sebelum mengirim ringkasan transaksi ke layanan cloud.")
+            return
+        }
         val prompt = questionText.trim()
         if (prompt.isBlank() || cloudBusy) return
         question = ""
@@ -1472,10 +1497,43 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
             }
         }
         Text(
-            "Privasi: Artha AI menerima ringkasan angka dan kategori transaksi. Foto struk serta deskripsi transaksi tidak dikirim.",
+            "Privasi: Artha AI hanya menerima ringkasan angka dan kategori transaksi. Foto struk, deskripsi transaksi, dan kata sandi tidak dikirim.",
             fontSize = 9.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Card(
+            shape = RoundedCornerShape(17.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Persetujuan penggunaan AI", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Saat izin diaktifkan, ringkasan nominal, jenis transaksi, kategori, dan tanggal milik akun Anda dikirim ke layanan Google Gemini untuk dianalisis. Foto struk dan deskripsi transaksi tidak dikirim. Anda dapat mencabut izin kapan saja.",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = aiConsentGranted,
+                        onCheckedChange = onAiConsentChange,
+                        enabled = cloudSession != null && !cloudBusy
+                    )
+                    Text(
+                        if (aiConsentGranted) "Saya mengizinkan analisis AI online" else "Saya setuju mengirim ringkasan angka ke AI online",
+                        modifier = Modifier.weight(1f),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (aiConsentGranted) {
+                    TextButton(
+                        onClick = { onAiConsentChange(false) },
+                        enabled = !cloudBusy,
+                        contentPadding = PaddingValues(0.dp)
+                    ) { Text("Cabut izin analisis AI", fontSize = 10.sp) }
+                }
+            }
+        }
         Card(shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 conversation.forEachIndexed { index, msg ->
@@ -1499,7 +1557,7 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
         ).forEach { suggestion ->
             AssistChip(
                 onClick = { askCloud(suggestion) },
-                enabled = cloudSession != null && !cloudBusy,
+                enabled = cloudSession != null && aiConsentGranted && !cloudBusy,
                 label = { Text(suggestion, fontSize = 10.sp) },
                 leadingIcon = { Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(15.dp)) }
             )
@@ -1509,7 +1567,7 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
             onValueChange = { question = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Tanyakan sesuatu tentang usaha Anda") },
-            enabled = cloudSession != null && !cloudBusy,
+            enabled = cloudSession != null && aiConsentGranted && !cloudBusy,
             minLines = 2
         )
         Button(
@@ -1517,7 +1575,7 @@ private fun AssistantScreen(balance: Long, income: Long, expense: Long, entries:
                 val prompt = question.ifBlank { "Perbarui analisis otomatis kondisi keuangan usaha saya." }
                 askCloud(prompt)
             },
-            enabled = cloudSession != null && !cloudBusy,
+            enabled = cloudSession != null && aiConsentGranted && !cloudBusy,
             modifier = Modifier.fillMaxWidth()
         ) {
             if (cloudBusy) CircularProgressIndicator(Modifier.size(17.dp), color = Color.White, strokeWidth = 2.dp)
