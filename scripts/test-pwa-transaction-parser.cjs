@@ -46,6 +46,8 @@ const androidApi = fs.readFileSync("mobile/android/app/src/main/java/id/arthanes
 assert.ok(androidApi.includes('.put("consent", true)'), "Android AI requests must send explicit consent");
 const androidApp = fs.readFileSync("mobile/android/app/src/main/java/id/arthanesia/app/MainActivity.kt", "utf8");
 assert.ok(androidApp.includes("aiConsentGranted") && androidApp.includes("ai_consent:"), "Android consent must be persisted per account");
+assert.ok(androidApp.includes('LocalDate.now(ZoneId.of("Asia/Jakarta"))'), "Android default and reporting dates must use Asia/Jakarta");
+assert.ok(androidApp.includes(".addOnCompleteListener { recognizer.close() }"), "Android OCR recognizer must be released after each scan");
 
 const website = fs.readFileSync("index.html", "utf8");
 assert.ok(website.includes('id="platforms"') && website.includes('href="/ios/"'), "website must explain iOS and platform availability");
