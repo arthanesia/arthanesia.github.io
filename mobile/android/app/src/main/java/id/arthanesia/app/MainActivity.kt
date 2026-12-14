@@ -1508,7 +1508,7 @@ private fun AssistantScreen(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text("Persetujuan penggunaan AI", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Saat izin diaktifkan, ringkasan nominal, jenis transaksi, kategori, dan tanggal milik akun Anda dikirim ke layanan Google Gemini untuk dianalisis. Foto struk dan deskripsi transaksi tidak dikirim. Anda dapat mencabut izin kapan saja.",
+                    "Saat izin diaktifkan, ringkasan total pemasukan/pengeluaran, kategori, dan arus kas harian akun Anda dikirim ke layanan Google Gemini untuk dianalisis. Foto struk dan deskripsi transaksi tidak dikirim. Anda dapat mencabut izin kapan saja.",
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
