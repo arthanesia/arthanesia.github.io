@@ -239,7 +239,8 @@ private fun ArthanesiaApp() {
         if (uri != null) {
             runCatching { InputImage.fromFilePath(context, uri) }
                 .onSuccess { image ->
-                    TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image)
+                    val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                    recognizer.process(image)
                         .addOnSuccessListener { result ->
                             val parsed = TransactionIntelligence.fromReceipt(result.text)
                             receiptDraft = true
@@ -258,6 +259,7 @@ private fun ArthanesiaApp() {
                         .addOnFailureListener {
                             Toast.makeText(context, "Struk tidak dapat dibaca. Coba foto yang lebih jelas.", Toast.LENGTH_LONG).show()
                         }
+                        .addOnCompleteListener { recognizer.close() }
                 }
                 .onFailure {
                     Toast.makeText(context, "Foto tidak dapat dibuka.", Toast.LENGTH_LONG).show()
