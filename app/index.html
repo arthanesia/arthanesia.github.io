@@ -91,6 +91,26 @@ button,input,select,textarea{font-size:16px}
 .ai-consent-copy small{color:var(--muted);font-size:10px;line-height:1.55}
 :root[data-theme="dark"] .ai-consent-panel{background:#102337;border-color:var(--line)}
 @media(max-width:600px){.topright{gap:6px}.topright .btn{padding:8px 10px}.authcard{padding:20px}.ai-consent-panel{padding:12px}}
+/* Product polish: accessible focus, touch targets, and restrained elevation */
+body{font-optical-sizing:auto;-webkit-font-smoothing:antialiased}
+button,.btn,.navitem{touch-action:manipulation}
+.btn{min-height:40px;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.btn:hover:not(:disabled){box-shadow:0 5px 15px rgba(16,42,67,.10);transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:translateY(0)}
+button:disabled,.btn:disabled{cursor:not-allowed;opacity:.58;box-shadow:none}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid rgba(0,112,186,.34);outline-offset:2px}
+.section,.card,.market-card,.authcard{box-shadow:0 6px 24px rgba(16,42,67,.035)}
+.section{transition:border-color .16s ease,box-shadow .16s ease}
+.tablewrap tbody tr:hover td{background:rgba(0,112,186,.035)}
+input,select,textarea{min-height:42px}
+@media(max-width:600px){
+ .btn{min-height:44px;padding:10px 13px}
+ .navitem{min-height:42px}
+ .field input,.field select,.field textarea{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>\n</head>
 <body>
 <header class="top"><div class="wrap" style="display:flex;justify-content:space-between;align-items:center"><a class="brand" href="/" style="text-decoration:none;color:inherit"><span class="logo">A</span>Arthanesia <span class="muted" style="font-weight:500;font-size:12px">/ App</span></a><div class="topright"><button id="themeToggle" class="btn" type="button" aria-label="Ganti tema">☾</button><span id="accountEmail" class="small muted"></span><button id="signOut" class="btn hidden">Keluar</button></div></div></header>
