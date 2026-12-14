@@ -77,7 +77,7 @@ internal data class MoneyEntry(
     val category: String,
     val amount: Long,
     val income: Boolean,
-    val date: String = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))),
+    val date: String = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta")).format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))),
     val currency: String = "IDR",
     val originalAmount: Double = amount.toDouble(),
     val fxRateToIdr: Double = 1.0,
@@ -139,11 +139,6 @@ private fun rememberValidatedInternet(): Boolean {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(245, 248, 251)
-        window.navigationBarColor = android.graphics.Color.rgb(245, 248, 251)
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility =
-            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         setContent { ArthanesiaApp() }
     }
 }
@@ -1122,7 +1117,7 @@ private fun AnalyticsScreen(entries: List<MoneyEntry>, income: Long, expense: Lo
 }
 @Composable
 private fun CashflowCandleChart(entries: List<MoneyEntry>) {
-    val today = java.time.LocalDate.now()
+    val today = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta"))
     val start = today.minusDays(6)
     val format = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))
     fun dateOf(entry: MoneyEntry) = runCatching { java.time.LocalDate.parse(entry.date, format) }.getOrNull()
@@ -1279,7 +1274,7 @@ private fun ZakatScreen(entries: List<MoneyEntry>, market: MarketData?) {
     val retailPerGram = market?.antamRetailInclTaxIdrPerGram?.takeIf { it > 0 } ?: retailBasePerGram
     val nisabValue = if (buybackPerGram > 0) (85.0 * buybackPerGram).toLong() else 0L
 
-    val today = java.time.LocalDate.now()
+    val today = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta"))
     val year = today.year
     val monthStart = today.withDayOfMonth(1)
     val dateFormat = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))
@@ -1656,7 +1651,7 @@ private fun ProfileScreen(
 @Composable
 private fun AchievementsPanel(entries: List<MoneyEntry>, goals: List<SavingGoal>) {
     val formatter = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy", Locale("id", "ID"))
-    val today = java.time.LocalDate.now()
+    val today = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta"))
     val recentDays = entries.mapNotNull { entry ->
         runCatching { java.time.LocalDate.parse(entry.date, formatter) }.getOrNull()
     }.filter { !it.isBefore(today.minusDays(6)) && !it.isAfter(today) }.distinct().size
@@ -1944,7 +1939,7 @@ private fun GoalDialog(onDismiss: () -> Unit, onSave: (SavingGoal) -> Unit) {
 
 @Composable
 private fun TaxScreen(entries: List<MoneyEntry>) {
-    val year = java.time.LocalDate.now().year
+    val year = java.time.LocalDate.now(ZoneId.of("Asia/Jakarta")).year
     val annualGross = entries.filter { it.income && it.date.contains(year.toString()) }.sumOf { it.amount }
     var deductions by remember { mutableStateOf("") }
     val net = (annualGross - parseLong(deductions)).coerceAtLeast(0L)
