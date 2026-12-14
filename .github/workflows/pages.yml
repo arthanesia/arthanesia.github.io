@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "app/**"
       - "download/**"
+      - "ios/**"
       - "admin/**"
       - "admin-preview.html"
       - "assets/**"
@@ -45,6 +46,7 @@ jobs:
           cp -R admin public/admin
           cp -R app public/app
           cp -R download public/download
+          cp -R ios public/ios
           cp -R privacy public/privacy
           cp -R terms public/terms
           cp -R assets public/assets
