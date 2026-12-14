@@ -489,6 +489,7 @@ internal object SupabaseApi {
     suspend fun askAssistant(session: CloudSession, question: String): String = withContext(Dispatchers.IO) {
         val payload = JSONObject()
             .put("question", question)
+            .put("consent", true)
         val response = request(
             "POST",
             "/functions/v1/artha-assistant",
