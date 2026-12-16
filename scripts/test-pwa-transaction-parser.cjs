@@ -38,7 +38,7 @@ assert.ok(manifest.icons.some(icon => icon.src === "/assets/arthanesia-icon-192.
 assert.ok(manifest.icons.some(icon => icon.src === "/assets/arthanesia-icon-512.png"), "PWA must include a 512px PNG icon");
 
 const sw = fs.readFileSync("app/sw.js", "utf8");
-assert.ok(sw.includes("arthanesia-shell-v6"), "service worker cache must be versioned after install asset changes");
+assert.ok(sw.includes("arthanesia-shell-v7"), "service worker cache must be versioned after the interface refresh");
 
 const assistantFunction = fs.readFileSync("supabase/functions/artha-assistant/index.ts", "utf8");
 assert.ok(assistantFunction.includes("if (body.consent !== true)"), "AI backend must enforce explicit consent server-side");
@@ -80,25 +80,21 @@ assert.equal(authSandbox.authRule("INITIAL_SESSION", { user: {} }, true), false,
 assert.equal(authSandbox.authRule("SIGNED_IN", { user: {} }, true), false, "recovery mode must not be overridden by a sign-in callback");
 assert.equal(authSandbox.authRule("PASSWORD_RECOVERY", { user: {} }, false), false, "recovery events must render the reset form, not the app");
 assert.equal(authSandbox.authRule("INITIAL_SESSION", null, false), false, "empty sessions must not enter the app");
-assert.ok(html.includes('id="marketTarget"'), "converter must support selecting a target currency");
-assert.ok(html.includes('id="fxRefresh"'), "converter must offer manual rate refresh");
-assert.ok(html.includes('id="marketFxStamp"'), "converter must display rate observation time");
-const fxRateHelperSource = appScript.split("\n").find(line => line.trim().startsWith("function convertCurrencyByIdrRates("));
-assert.ok(fxRateHelperSource, "FX cross-conversion function must be present");
-const fxSandbox = {};
-vm.runInNewContext(fxRateHelperSource + "\nthis.convert = convertCurrencyByIdrRates;", fxSandbox);
-const sampleRates = { IDR: 1, USD: 0.00006, EUR: 0.000055, SGD: 0.000077 };
-assert.ok(Math.abs(fxSandbox.convert(1, "USD", "IDR", sampleRates) - 16666.6666667) < 0.01, "USD to IDR cross conversion must use the IDR base correctly");
-assert.ok(Math.abs(fxSandbox.convert(250000, "IDR", "SGD", sampleRates) - 19.25) < 0.0001, "IDR to SGD conversion must use the IDR base correctly");
-assert.ok(Math.abs(fxSandbox.convert(1, "USD", "EUR", sampleRates) - 0.9166666667) < 0.0001, "cross-currency conversion must work");
-assert.equal(fxSandbox.convert(1, "USD", "CAD", sampleRates), null, "unsupported pair must not invent a rate");
-const parseAmountStart = appScript.indexOf("function parseLocalAmount(");
-const parseAmountEnd = appScript.indexOf("function formatConvertedCurrency(", parseAmountStart);
-assert.ok(parseAmountStart >= 0 && parseAmountEnd > parseAmountStart, "locale-aware converter amount parser must exist");
-const amountSandbox = {};
-vm.runInNewContext(appScript.slice(parseAmountStart, parseAmountEnd) + "\nthis.parse = parseLocalAmount;", amountSandbox);
-assert.equal(amountSandbox.parse("1.234,56"), 1234.56, "Indonesian decimal input must parse");
-assert.equal(amountSandbox.parse("1,234.56"), 1234.56, "English decimal input must parse");
+assert.ok(!html.includes('id="marketAmount"') && !html.includes('id="marketCurrency"') && !html.includes('id="marketTarget"'), "read-only FX board must not ask for an amount or conversion pair");
+assert.ok(html.includes('id="fxRateList"') && appScript.includes("function renderFxRates()"), "currency screen must render a read-only list of indicative rates");
+assert.ok(html.includes('id="fxRefresh"'), "currency screen must offer manual rate refresh");
+assert.ok(html.includes('id="marketFxStamp"'), "currency screen must display rate observation time");
+for (const code of ["IDR","USD","EUR","GBP","JPY","SGD","AUD","MYR"]) {
+  assert.ok(appScript.includes('["' + code + '"'), "currency board must include the supported " + code + " currency");
+}
+const fxRateHelperSource = appScript.split("\n").find(line => line.trim().startsWith("function rateToIdr("));
+assert.ok(fxRateHelperSource, "transaction FX snapshot rate helper must remain available");
+const fxSandbox = { market: { rates: { USD: 0.00006, EUR: 0.000055, SGD: 0.000077 } } };
+vm.runInNewContext(fxRateHelperSource + "\nthis.rate = rateToIdr;", fxSandbox);
+assert.ok(Math.abs(fxSandbox.rate("USD") - 16666.6666667) < 0.01, "one USD must display its equivalent IDR value using the IDR base");
+assert.ok(Math.abs(fxSandbox.rate("SGD") - 12987.012987) < 0.01, "one SGD must display its equivalent IDR value using the IDR base");
+assert.equal(fxSandbox.rate("CAD"), 0, "unsupported currencies must not receive an invented exchange rate");
+assert.equal(fxSandbox.rate("IDR"), 1, "IDR must remain the base currency for the read-only board and transaction snapshots");
 
 const parserStart = appScript.indexOf("function categoryFor");
 const parserEnd = appScript.indexOf("async function readReceipt", parserStart);
@@ -235,4 +231,4 @@ incomeZakat = calculateIncomeZakat(5000000, 91681728);
 assert.equal(incomeZakat.basis, "annual", "variable income can qualify on the annual threshold");
 assert.equal(incomeZakat.zakatAmount, 2292043);
 
-console.log("PWA tests passed: auth recovery, voice, receipt OCR totals, FX, zakat nisab/haul and income thresholds.");
+console.log("PWA tests passed: auth recovery, voice, receipt OCR totals, read-only FX board, zakat nisab/haul and income thresholds.");
