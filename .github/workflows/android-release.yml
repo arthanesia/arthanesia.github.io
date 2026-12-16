@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to publish (for example v0.7.4)"
+        required: true
+        type: string
+        default: "v0.7.4"
 
 permissions:
   contents: write
@@ -17,9 +24,18 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
+      - name: Validate release tag and source version
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Release tag must look like v0.7.4"; exit 1; }
+          SOURCE_VERSION="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' mobile/android/app/build.gradle.kts | head -n 1)"
+          [[ "$SOURCE_VERSION" == "${RELEASE_TAG#v}" ]] || { echo "Tag $RELEASE_TAG does not match Android source version $SOURCE_VERSION"; exit 1; }
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -64,20 +80,23 @@ jobs:
 
       - name: Prepare release assets
         run: |
-          cp mobile/android/app/build/outputs/apk/release/app-release.apk "mobile/android/app/build/outputs/apk/release/Arthanesia-${GITHUB_REF_NAME}.apk"
-          cp mobile/android/app/build/outputs/bundle/release/app-release.aab "mobile/android/app/build/outputs/bundle/release/Arthanesia-${GITHUB_REF_NAME}.aab"
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "mobile/android/app/build/outputs/apk/release/Arthanesia-${RELEASE_TAG}.apk"
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "mobile/android/app/build/outputs/apk/release/Arthanesia.apk"
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab "mobile/android/app/build/outputs/bundle/release/Arthanesia-${RELEASE_TAG}.aab"
           cd mobile/android/app/build/outputs
-          sha256sum "apk/release/Arthanesia-${GITHUB_REF_NAME}.apk" "bundle/release/Arthanesia-${GITHUB_REF_NAME}.aab" > "Arthanesia-${GITHUB_REF_NAME}-SHA256SUMS.txt"
+          sha256sum "apk/release/Arthanesia.apk" "apk/release/Arthanesia-${RELEASE_TAG}.apk" "bundle/release/Arthanesia-${RELEASE_TAG}.aab" > "Arthanesia-${RELEASE_TAG}-SHA256SUMS.txt"
 
       - name: Publish signed Android release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Arthanesia Android ${{ github.ref_name }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: Arthanesia Android ${{ env.RELEASE_TAG }}
           generate_release_notes: true
           draft: false
           prerelease: false
           files: |
-            mobile/android/app/build/outputs/apk/release/Arthanesia-${{ github.ref_name }}.apk
-            mobile/android/app/build/outputs/bundle/release/Arthanesia-${{ github.ref_name }}.aab
-            mobile/android/app/build/outputs/Arthanesia-${{ github.ref_name }}-SHA256SUMS.txt
+            mobile/android/app/build/outputs/apk/release/Arthanesia.apk
+            mobile/android/app/build/outputs/apk/release/Arthanesia-${{ env.RELEASE_TAG }}.apk
+            mobile/android/app/build/outputs/bundle/release/Arthanesia-${{ env.RELEASE_TAG }}.aab
+            mobile/android/app/build/outputs/Arthanesia-${{ env.RELEASE_TAG }}-SHA256SUMS.txt
