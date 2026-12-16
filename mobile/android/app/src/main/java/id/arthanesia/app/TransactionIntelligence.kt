@@ -25,7 +25,7 @@ internal object TransactionIntelligence {
     private val subtotalLabels = Regex("(?i)(sub\\s*total|subtotal|total\\s*sebelum)")
     private val numericAmount = Regex("(?i)(?:rp\\.?\\s*|idr\\s*)?([0-9][0-9.,Oo]*(?:\\s+[0-9]{3})*)")
     private val ignoredReceiptLine = Regex(
-        "(?i)(subtotal|sub\\s*total|diskon|discount|ppn|pajak|tax|kembali|change|tunai|cash|debit|kredit|cashier|kasir|invoice|struk|receipt|nomor|no\\.?|telp|telepon|alamat|www\\.|http)"
+        "(?i)(subtotal|sub\\s*total|total\\s*(?:item|barang|produk|qty|quantity)|diskon|discount|ppn|pajak|tax|kembali|change|tunai|cash|debit|kredit|cashier|kasir|invoice|struk|receipt|nomor|no\\.?|telp|telepon|alamat|www\\.|http)"
     )
     private val numberWords = setOf(
         "nol", "kosong", "se", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan",
@@ -146,7 +146,7 @@ internal object TransactionIntelligence {
 
     private fun parseReceiptAmount(lines: List<String>): Long? {
         val priorityLabel = Regex(
-            "(?i)(grand\\s*total|total\\s*(?:pembayaran|bayar|belanja|transaksi|akhir|tagihan|payment|due|payable)|jumlah\\s*(?:dibayar|bayar|pembayaran|tagihan)|amount\\s*(?:due|payable)|net\\s*payable)"
+            "(?i)(grand\\s*total|total\\s*(?:pembayaran|bayar|belanja|transaksi|akhir|tagihan|payment|due|payable)|jumlah\\s*(?:dibayar|bayar|pembayaran|tagihan)|amount\\s*(?:due|payable)|net\\s*payable|\\btotal\\b)"
         )
         val anyTotalLabel = Regex("(?i)\\btotal\\b|\\btagihan\\b")
         var bestPriority = 0
