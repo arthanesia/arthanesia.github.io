@@ -38,7 +38,7 @@ assert.ok(manifest.icons.some(icon => icon.src === "/assets/arthanesia-icon-192.
 assert.ok(manifest.icons.some(icon => icon.src === "/assets/arthanesia-icon-512.png"), "PWA must include a 512px PNG icon");
 
 const sw = fs.readFileSync("app/sw.js", "utf8");
-assert.ok(sw.includes("arthanesia-shell-v7"), "service worker cache must be versioned after the interface refresh");
+assert.ok(sw.includes("arthanesia-shell-v8"), "service worker cache must be versioned after the interface refresh");
 
 const assistantFunction = fs.readFileSync("supabase/functions/artha-assistant/index.ts", "utf8");
 assert.ok(assistantFunction.includes("if (body.consent !== true)"), "AI backend must enforce explicit consent server-side");
@@ -177,6 +177,7 @@ ITEM : 10 Total : 83,862
 Kembali : 38
 `);
 assert.equal(angkasaReceipt.amount, 83862, "receipt expense must use Total, not Bayar or Kembali");
+assert.equal(angkasaReceipt.amountPriority, 3, "standalone TOTAL label should be treated as a high-confidence total");
 assert.equal(angkasaReceipt.category, "Bahan Baku", "gandum and receipt packaging should map to Bahan Baku");
 assert.equal(angkasaReceipt.title, "Belanja bahan baku");
 
