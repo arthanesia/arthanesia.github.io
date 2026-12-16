@@ -175,6 +175,7 @@ private fun ArthanesiaApp() {
     var showEntryChooser by remember { mutableStateOf(false) }
     var showReceiptSourcePicker by remember { mutableStateOf(false) }
     var pendingReceiptCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingReceiptCameraFile by remember { mutableStateOf<File?>(null) }
     var initialIncome by remember { mutableStateOf(true) }
     var showGoal by remember { mutableStateOf(false) }
     var voiceDraft by remember { mutableStateOf("") }
@@ -226,18 +227,23 @@ private fun ArthanesiaApp() {
     )
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!spoken.isNullOrBlank()) {
-            val parsed = TransactionIntelligence.fromVoice(spoken)
+        val alternatives = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).orEmpty()
+        val candidates = alternatives.map { spoken -> spoken to TransactionIntelligence.fromVoice(spoken) }
+        val selected = candidates.firstOrNull { it.second.amount != null } ?: candidates.firstOrNull()
+        if (selected != null) {
+            val (spoken, parsed) = selected
             receiptDraft = false
             initialIncome = parsed.income
             voiceDraft = parsed.title
             parsedAmount = parsed.amount?.toString() ?: ""
             suggestedCategory = parsed.category
             showTransaction = true
-            if (parsed.amount == null) {
-                Toast.makeText(context, "Jenis dan kategori dikenali. Periksa lalu isi nominalnya.", Toast.LENGTH_LONG).show()
+            val feedback = if (parsed.amount == null) {
+                "Terdengar: $spoken. Jenis dan kategori dikenali; nominal perlu diperiksa."
+            } else {
+                "Terdengar: $spoken · \${rupiah(parsed.amount)} · \${parsed.category}. Periksa sebelum simpan."
             }
+            Toast.makeText(context, feedback, Toast.LENGTH_LONG).show()
         }
     }
     fun processReceiptUri(uri: Uri) {
@@ -263,9 +269,15 @@ private fun ArthanesiaApp() {
                     .addOnFailureListener {
                         Toast.makeText(context, "Struk tidak dapat dibaca. Coba foto lebih terang dan lurus.", Toast.LENGTH_LONG).show()
                     }
-                    .addOnCompleteListener { recognizer.close() }
+                    .addOnCompleteListener {
+                        recognizer.close()
+                        pendingReceiptCameraFile?.delete()
+                        pendingReceiptCameraFile = null
+                    }
             }
             .onFailure {
+                pendingReceiptCameraFile?.delete()
+                pendingReceiptCameraFile = null
                 Toast.makeText(context, "Foto tidak dapat dibuka.", Toast.LENGTH_LONG).show()
             }
     }
@@ -278,6 +290,8 @@ private fun ArthanesiaApp() {
         if (saved && uri != null) {
             processReceiptUri(uri)
         } else {
+            pendingReceiptCameraFile?.delete()
+            pendingReceiptCameraFile = null
             Toast.makeText(context, "Foto struk tidak jadi diambil.", Toast.LENGTH_SHORT).show()
         }
     }
@@ -285,11 +299,14 @@ private fun ArthanesiaApp() {
         runCatching {
             val folder = File(context.cacheDir, "receipt-captures").apply { mkdirs() }
             val imageFile = File.createTempFile("arthanesia-receipt-", ".jpg", folder)
+            pendingReceiptCameraFile = imageFile
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", imageFile)
         }.onSuccess { uri ->
             pendingReceiptCameraUri = uri
             cameraReceiptLauncher.launch(uri)
         }.onFailure {
+            pendingReceiptCameraFile?.delete()
+            pendingReceiptCameraFile = null
             Toast.makeText(context, "Kamera tidak dapat dibuka. Periksa izin dan aplikasi kamera.", Toast.LENGTH_LONG).show()
         }
     }
@@ -298,7 +315,8 @@ private fun ArthanesiaApp() {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Ucapkan transaksi, misalnya pemasukan lima ratus ribu rupiah")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Contoh: Pengeluaran lima puluh ribu untuk beli bahan baku")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             }
             runCatching { speechLauncher.launch(intent) }
         }
