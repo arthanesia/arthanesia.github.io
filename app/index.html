@@ -581,7 +581,7 @@ async function prepareReceiptImages(file){
 function parseReceiptText(rawText){
  const lines=String(rawText||"").split(/\n/).map(line=>line.replace(/\s+/g," ").trim()).filter(Boolean);
  const ignored=/sub\s*total|discount|diskon|potongan|voucher|kupon|ppn|pajak|tax|kembali|change|tunai|cash|cashier|kasir|invoice\s*(?:no|number)|struk|receipt|telp|telepon|alamat|www\.|https?:|total\s*(?:item|barang|produk|qty|quantity)|jumlah\s*item/i;
- const strong=/grand\s*total|total\s*(?:bayar|pembayaran|tagihan|akhir|belanja|transaksi|due|payable)|jumlah\s*(?:bayar|dibayar|tagihan)|amount\s*(?:due|payable)|net\s*payable/i;
+ const strong=/grand\s*total|total\s*(?:bayar|pembayaran|tagihan|akhir|belanja|transaksi|due|payable)|jumlah\s*(?:bayar|dibayar|tagihan)|amount\s*(?:due|payable)|net\s*payable|\btotal\b/i;
  const generic=/\btotal\b|\btagihan\b|\bjumlah\b|\bamount\s*due\b/i;
  const amountFrom=line=>{
   const matches=[...String(line||"").matchAll(/(?:rp\.?\s*|idr\s*)?([0-9][0-9.,Oo]*)/gi)];
