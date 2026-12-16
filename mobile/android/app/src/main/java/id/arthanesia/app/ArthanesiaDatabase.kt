@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import java.util.UUID
 
 /**
  * Offline-first persistence for the installed app.
@@ -16,7 +17,7 @@ internal data class PendingTransactionDeletion(
 )
 
 internal class ArthanesiaDatabase(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "arthanesia_local.db", null, 5) {
+    SQLiteOpenHelper(context.applicationContext, "arthanesia_local.db", null, 6) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -42,9 +43,11 @@ internal class ArthanesiaDatabase(context: Context) :
                 current_amount INTEGER NOT NULL DEFAULT 0 CHECK(current_amount >= 0),
                 target_amount INTEGER NOT NULL CHECK(target_amount > 0),
                 due TEXT NOT NULL,
-                owner_user_id TEXT NOT NULL DEFAULT ''
+                owner_user_id TEXT NOT NULL DEFAULT '',
+                cloud_id TEXT NOT NULL DEFAULT ''
             )""".trimIndent()
         )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS saving_goals_cloud_id_unique ON saving_goals(cloud_id)")
         db.execSQL(
             """CREATE TABLE app_settings (
                 setting_key TEXT PRIMARY KEY,
@@ -84,6 +87,29 @@ internal class ArthanesiaDatabase(context: Context) :
         if (oldVersion < 5) {
             db.execSQL("ALTER TABLE transactions ADD COLUMN cloud_client_ref TEXT")
             db.execSQL("ALTER TABLE pending_transaction_deletions ADD COLUMN client_ref TEXT")
+        }
+        if (oldVersion < 6) {
+            db.execSQL("ALTER TABLE saving_goals ADD COLUMN cloud_id TEXT NOT NULL DEFAULT ''")
+            backfillGoalCloudIds(db)
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS saving_goals_cloud_id_unique ON saving_goals(cloud_id)")
+        }
+    }
+
+    private fun backfillGoalCloudIds(db: SQLiteDatabase) {
+        val ids = mutableListOf<Long>()
+        db.query(
+            "saving_goals", arrayOf("id"), "cloud_id = '' OR cloud_id IS NULL",
+            null, null, null, "id ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) ids += cursor.getLong(0)
+        }
+        ids.forEach { id ->
+            db.update(
+                "saving_goals",
+                ContentValues().apply { put("cloud_id", UUID.randomUUID().toString()) },
+                "id = ?",
+                arrayOf(id.toString())
+            )
         }
     }
 
@@ -191,7 +217,7 @@ internal class ArthanesiaDatabase(context: Context) :
         val result = mutableListOf<SavingGoal>()
         readableDatabase.query(
             "saving_goals",
-            arrayOf("name", "current_amount", "target_amount", "due"),
+            arrayOf("name", "current_amount", "target_amount", "due", "cloud_id"),
             userId?.let { "owner_user_id = ?" }, userId?.let { arrayOf(it) }, null, null, "id DESC"
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -199,7 +225,8 @@ internal class ArthanesiaDatabase(context: Context) :
                     name = cursor.getString(0),
                     current = cursor.getLong(1),
                     target = cursor.getLong(2),
-                    due = cursor.getString(3)
+                    due = cursor.getString(3),
+                    cloudId = cursor.getString(4)
                 )
             }
         }
@@ -213,8 +240,11 @@ internal class ArthanesiaDatabase(context: Context) :
             put("target_amount", goal.target)
             put("due", goal.due)
             put("owner_user_id", userId)
+            put("cloud_id", goal.cloudId)
         }
-        writableDatabase.insert("saving_goals", null, values)
+        writableDatabase.insertWithOnConflict(
+            "saving_goals", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
     }
 
     fun setting(key: String, defaultValue: String = ""): String {
