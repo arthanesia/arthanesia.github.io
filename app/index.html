@@ -729,7 +729,7 @@ $("quickVoice").addEventListener("click",()=>{setPage("transactions");$("voiceEn
 $("txCurrency").addEventListener("change",refreshFxLabel);
  $("txReceipt").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{await readReceipt(file)}catch(error){smartStatus(error.message||"Struk gagal dibaca.",true)}});
  $("voiceEntry").addEventListener("click",startVoiceEntry);
-$("marketCurrency").addEventListener("change",refreshMarketTools);$("marketTarget").addEventListener("change",refreshMarketTools);$("marketAmount").addEventListener("input",refreshMarketTools);$("fxRefresh").addEventListener("click",refreshMarketNow);
+$("fxRefresh").addEventListener("click",refreshMarketNow);
  $("retryReceipt").addEventListener("click",async()=>{const file=$("txReceipt").files?.[0];if(!file)return;try{await readReceipt(file)}catch(error){smartStatus(error.message||"Pindai ulang gagal.",true)}});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user&&(activePage==="overview"||activePage==="market"||activePage==="transactions")&&Date.now()-lastFxRequestAt>120000)loadMarket({scope:activePage==="market"?"all":"fx",silent:true})});
  if(marketRefreshTimer)clearInterval(marketRefreshTimer);marketRefreshTimer=setInterval(()=>{if(!document.hidden&&user&&(activePage==="overview"||activePage==="market"||activePage==="transactions"))loadMarket({scope:activePage==="market"?"all":"fx",silent:true})},5*60*1000);
