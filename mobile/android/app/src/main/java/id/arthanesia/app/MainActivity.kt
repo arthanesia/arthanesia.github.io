@@ -241,7 +241,7 @@ private fun ArthanesiaApp() {
             val feedback = if (parsed.amount == null) {
                 "Terdengar: $spoken. Jenis dan kategori dikenali; nominal perlu diperiksa."
             } else {
-                "Terdengar: $spoken · ${rupiah(parsed.amount)} · \${parsed.category}. Periksa sebelum simpan."
+                "Terdengar: $spoken · ${rupiah(parsed.amount)} · ${parsed.category}. Periksa sebelum simpan."
             }
             Toast.makeText(context, feedback, Toast.LENGTH_LONG).show()
         }
@@ -262,7 +262,7 @@ private fun ArthanesiaApp() {
                         val feedback = if (parsed.amount == null) {
                             "Struk terbaca. Nominal perlu diperiksa dan diisi manual."
                         } else {
-                            "Struk terbaca · \${parsed.category} · \${rupiah(parsed.amount)}. Periksa sebelum simpan."
+                            "Struk terbaca · ${parsed.category} · ${rupiah(parsed.amount)}. Periksa sebelum simpan."
                         }
                         Toast.makeText(context, feedback, Toast.LENGTH_LONG).show()
                     }
