@@ -373,9 +373,19 @@ function updateAiConsentUI(){
 }
 async function persistAccountPreferences(){
  if(!user||!sb)return;
- const payload={id:user.id,dark_mode:document.documentElement.dataset.theme==="dark",ai_consent:hasAiConsent()};
+ const current=profile||{};
+ const payload={
+  id:user.id,
+  full_name:current.full_name||user.user_metadata?.full_name||"",
+  business_name:current.business_name||user.user_metadata?.business_name||"",
+  base_currency:current.base_currency||"IDR",
+  default_currency:current.default_currency||"IDR",
+  dark_mode:document.documentElement.dataset.theme==="dark",
+  ai_consent:hasAiConsent()
+ };
  const {error}=await sb.from("profiles").upsert(payload,{onConflict:"id"});
  if(error)throw error;
+ profile={...current,...payload};
 }
 function setAiConsent(granted){
  const key=aiConsentKey();
