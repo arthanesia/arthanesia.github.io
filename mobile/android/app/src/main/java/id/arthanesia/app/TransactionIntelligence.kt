@@ -86,7 +86,7 @@ internal object TransactionIntelligence {
     }
 
     fun parseAmount(text: String): Long? {
-        val scaled = Regex("""(?i)([0-9][0-9.,]*)\s*(rb|ribu|jt|juta|miliar|milyar)\b""")
+        val scaled = Regex("""(?i)([0-9][0-9.,]*(?:\s+[0-9]{3})*)\s*(rb|ribu|jt|juta|miliar|milyar)\b""")
             .findAll(text)
             .lastOrNull()
         if (scaled != null) {
@@ -207,7 +207,7 @@ internal object TransactionIntelligence {
         var value = raw.lowercase(locale)
         value = value.replace(Regex("(?i)(?:rp\\.?|rupiah|idr)\\s*(?=[0-9])"), " ")
         value = value.replace(Regex("(?i)\\b(?:rp|rupiah|idr)\\b"), " ")
-        value = value.replace(Regex("\\b[0-9][0-9.,]*\\b"), " ")
+        value = value.replace(Regex("\\b[0-9][0-9.,]*(?:\\s+[0-9]{3})*\\b"), " ")
         value = value.replace(Regex("(?i)\\b(?:${numberWords.joinToString("|")})\\b"), " ")
         value = value.replace(
             Regex("(?i)\\b(pengeluaran|pengelaran|pengeluar|pemasukan|catat|catatkan|transaksi|sebesar|senilai|sejumlah|nominal|uang|rupiah|untuk|tolong)\\b"),
