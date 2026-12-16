@@ -106,11 +106,32 @@ const sandbox = {};
 vm.runInNewContext(parserSource, sandbox, { filename: "app transaction parser" });
 const { parseVoice, parseReceiptText, calculateIncomeZakat, normalizeReceiptAmount } = sandbox.__arthanesiaParser;
 
+assert.ok(html.includes('id="openReceiptCamera"') && html.includes('id="openReceiptGallery"'), "PWA must offer separate camera and gallery choices");
+assert.ok(html.includes('navigator.mediaDevices?.getUserMedia') && html.includes('facingMode:{ideal:"environment"}'), "PWA camera button must open a live rear-camera preview when supported");
+assert.ok(html.includes('ActivityResultContracts') === false, "PWA must not depend on Android activity APIs");
+assert.ok(html.includes('id="txReceiptCamera"') && html.includes('capture="environment"'), "PWA camera fallback must request the rear camera");
+assert.ok(html.includes('id="receiptCameraPreview"') && html.includes('id="takeReceiptPhoto"'), "PWA must let users capture a photo from its in-app camera preview");
+
 let parsed = parseVoice("pengeluaran 5000 beli bahan baku");
 assert.equal(parsed.type, "expense");
 assert.equal(parsed.amount, 5000);
 assert.equal(parsed.title, "Beli bahan baku");
 assert.equal(parsed.category, "Bahan Baku");
+
+parsed = parseVoice("pengeluaran Rp50.000 untuk beli bahan baku");
+assert.equal(parsed.type, "expense");
+assert.equal(parsed.amount, 50000, "attached Rp prefix must not truncate a five-digit spoken amount");
+assert.equal(parsed.title, "Beli bahan baku", "currency prefix and filler word must not leak into the description");
+assert.equal(parsed.category, "Bahan Baku");
+
+parsed = parseVoice("pengeluaran 50 000 untuk beli bahan baku");
+assert.equal(parsed.amount, 50000, "speech recognition may split thousands into space-separated groups");
+assert.equal(parsed.title, "Beli bahan baku");
+
+parsed = parseVoice("pengelaran lima puluh ribu untuk beli bahan baku");
+assert.equal(parsed.type, "expense", "common speech recognition typo must still be recognized as expense");
+assert.equal(parsed.amount, 50000);
+assert.equal(parsed.title, "Beli bahan baku");
 
 parsed = parseVoice("pengeluaran lima ribu beli bahan baku");
 assert.equal(parsed.amount, 5000);
@@ -140,6 +161,24 @@ assert.equal(receipt.amount, 33000, "grand total should take precedence over sub
 assert.equal(receipt.category, "Bahan Baku");
 assert.equal(receipt.title, "Belanja bahan baku", "receipt description should be a short business summary, not a product list");
 
+
+const angkasaReceipt = parseReceiptText(`
+ANGKASA MART
+NGABLAK 02/05 PULUTAN SIDOREJO
+MOMOGI STICK2 CHEESE 1 8,757 8,757
+BOX MOMOGI 1 8,965 8,965
+GANDUM LM 1KG 3 10,000 30,000
+10 MINTI STIK 25GR 1 13,650 13,650
+20 PILUS SP 2 9,095 18,190
+KARET GELANG 1/2 ONS 1 4,000 4,000
+KANTONG PLASTIK LEREK BESAR 1 300 300
+ITEM : 10 Total : 83,862
+@ITEM: 7 Bayar : 83,900
+Kembali : 38
+`);
+assert.equal(angkasaReceipt.amount, 83862, "receipt expense must use Total, not Bayar or Kembali");
+assert.equal(angkasaReceipt.category, "Bahan Baku", "gandum and receipt packaging should map to Bahan Baku");
+assert.equal(angkasaReceipt.title, "Belanja bahan baku");
 
 const noTotalReceipt = parseReceiptText(`
 TOKO MAKMUR
@@ -231,4 +270,4 @@ incomeZakat = calculateIncomeZakat(5000000, 91681728);
 assert.equal(incomeZakat.basis, "annual", "variable income can qualify on the annual threshold");
 assert.equal(incomeZakat.zakatAmount, 2292043);
 
-console.log("PWA tests passed: auth recovery, voice, receipt OCR totals, read-only FX board, zakat nisab/haul and income thresholds.");
+console.log("PWA tests passed: auth recovery, camera/gallery capture, VoiceCash normalization, sample receipt Total/Bayar/Kembali, FX board, and zakat.");
