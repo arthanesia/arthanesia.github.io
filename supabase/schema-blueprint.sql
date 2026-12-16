@@ -12,7 +12,9 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   business_name text not null default '',
-  default_currency text not null default 'IDR'
+  default_currency text not null default 'IDR',
+  dark_mode boolean not null default false,
+  ai_consent boolean not null default false
 );
 
 create table if not exists public.transactions (
