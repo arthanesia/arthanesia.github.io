@@ -461,7 +461,7 @@ function renderFxRates(){
   return '<article class="fx-rate-card '+(code==="USD"?"featured":"")+'"><div class="fx-rate-top"><span class="rate-code">'+escapeHtml(code)+'</span><span class="rate-status '+(stale?"stale":"")+'">'+(code==="IDR"?"DASAR":stale?"TERTUNDA":available?"TERSEDIA":"KOSONG")+'</span></div><span class="rate-name">'+escapeHtml(name)+'</span><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(detail)+'</small></article>';
  }).join("");
 }
-async function refreshMarketNow(){const button=$("fxRefresh");if(button.disabled)return;button.disabled=true;button.textContent="Memperbarui…";try{await loadMarket({scope:"fx",silent:true});}finally{button.disabled=false;button.textContent="Perbarui kurs";}}
+async function refreshMarketNow(){const button=$("fxRefresh");if(button.disabled)return;button.disabled=true;button.textContent="Memperbarui…";try{await loadMarket({scope:"all",silent:true});}finally{button.disabled=false;button.textContent="Perbarui data";}}
 function renderZakat(){
  const buyback=Number(market?.antam?.buybackIdrPerGram||0);
  $("goldNisabValue").textContent=buyback?money(buyback*85):"—";
