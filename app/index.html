@@ -439,6 +439,7 @@ async function loadMarket({scope="all",silent=false}={}){
   }catch(error){
    $("marketFreshness").textContent=market?"Gagal memperbarui · data terakhir ditampilkan":"Data pasar tidak tersedia";
    if($("marketFxStamp"))$("marketFxStamp").textContent="Tidak dapat memperbarui kurs. "+(market?"Data terakhir tetap ditampilkan.":"Periksa koneksi.");
+   renderFxRates();
    if(!market)$("marketCards").innerHTML='<div class="market-card"><div class="label">Harga pasar</div><div class="value">Belum tersedia</div><div class="fresh">Periksa koneksi</div></div>';
    if(scope==="all")$("goldZakatStatus").textContent=market?"Data harga terakhir tetap digunakan.":(error.message||"Harga emas sementara tidak tersedia.");
    if(scope==="all")renderZakat();
