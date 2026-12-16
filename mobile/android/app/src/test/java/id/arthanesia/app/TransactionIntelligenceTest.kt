@@ -61,12 +61,64 @@ class TransactionIntelligenceTest {
     }
 
     @Test
+    fun attachedRupiahPrefixAndFillerWordsAreRemovedFromVoiceDescription() {
+        val result = TransactionIntelligence.fromVoice("pengeluaran Rp50.000 untuk beli bahan baku")
+
+        assertFalse(result.income)
+        assertEquals(50_000L, result.amount)
+        assertEquals("Beli bahan baku", result.title)
+        assertEquals("Bahan Baku", result.category)
+    }
+
+    @Test
+    fun speechRecognitionSpaceSeparatedThousandsRemainOneAmount() {
+        val result = TransactionIntelligence.fromVoice("pengeluaran 50 000 untuk beli bahan baku")
+
+        assertEquals(50_000L, result.amount)
+        assertEquals("Beli bahan baku", result.title)
+    }
+
+    @Test
+    fun expenseSpeechRecognitionTypoIsNormalized() {
+        val result = TransactionIntelligence.fromVoice("pengelaran lima puluh ribu untuk beli bahan baku")
+
+        assertFalse(result.income)
+        assertEquals(50_000L, result.amount)
+        assertEquals("Beli bahan baku", result.title)
+    }
+
+    @Test
     fun serviceIncomeIsCategorizedAsServiceRevenue() {
         val result = TransactionIntelligence.fromVoice("pemasukan 250000 jasa desain")
 
         assertTrue(result.income)
         assertEquals(250_000L, result.amount)
         assertEquals("Pendapatan Jasa", result.category)
+    }
+
+    @Test
+    fun angkasaMartReceiptUsesTotalAndIgnoresCashPaidAndChange() {
+        val receipt = """
+            ANGKASA MART
+            NGABLAK 02/05 PULUTAN SIDOREJO
+            MOMOGI STICK2 CHEESE 1 8,757 8,757
+            BOX MOMOGI 1 8,965 8,965
+            GANDUM LM 1KG 3 10,000 30,000
+            10 MINTI STIK 25GR 1 13,650 13,650
+            20 PILUS SP 2 9,095 18,190
+            KARET GELANG 1/2 ONS 1 4,000 4,000
+            KANTONG PLASTIK LEREK BESAR 1 300 300
+            ITEM : 10 Total : 83,862
+            @ITEM: 7 Bayar : 83,900
+            Kembali : 38
+        """.trimIndent()
+
+        val result = TransactionIntelligence.fromReceipt(receipt)
+
+        assertFalse(result.income)
+        assertEquals(83_862L, result.amount)
+        assertEquals("Bahan Baku", result.category)
+        assertTrue(result.title.contains("Gandum", ignoreCase = true))
     }
 
     @Test

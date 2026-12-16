@@ -6,12 +6,14 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -57,6 +59,7 @@ import kotlinx.coroutines.withContext
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlin.math.min
+import java.io.File
 
 private val Brand = Color(0xFF4B55E8)
 private val BrandDark = Color(0xFF202B83)
@@ -170,6 +173,9 @@ private fun ArthanesiaApp() {
     var showTransaction by remember { mutableStateOf(false) }
     var receiptDraft by remember { mutableStateOf(false) }
     var showEntryChooser by remember { mutableStateOf(false) }
+    var showReceiptSourcePicker by remember { mutableStateOf(false) }
+    var pendingReceiptCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingReceiptCameraFile by remember { mutableStateOf<File?>(null) }
     var initialIncome by remember { mutableStateOf(true) }
     var showGoal by remember { mutableStateOf(false) }
     var voiceDraft by remember { mutableStateOf("") }
@@ -221,49 +227,87 @@ private fun ArthanesiaApp() {
     )
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!spoken.isNullOrBlank()) {
-            val parsed = TransactionIntelligence.fromVoice(spoken)
+        val alternatives = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).orEmpty()
+        val candidates = alternatives.map { spoken -> spoken to TransactionIntelligence.fromVoice(spoken) }
+        val selected = candidates.firstOrNull { it.second.amount != null } ?: candidates.firstOrNull()
+        if (selected != null) {
+            val (spoken, parsed) = selected
             receiptDraft = false
             initialIncome = parsed.income
             voiceDraft = parsed.title
             parsedAmount = parsed.amount?.toString() ?: ""
             suggestedCategory = parsed.category
             showTransaction = true
-            if (parsed.amount == null) {
-                Toast.makeText(context, "Jenis dan kategori dikenali. Periksa lalu isi nominalnya.", Toast.LENGTH_LONG).show()
+            val feedback = if (parsed.amount == null) {
+                "Terdengar: $spoken. Jenis dan kategori dikenali; nominal perlu diperiksa."
+            } else {
+                "Terdengar: $spoken · ${rupiah(parsed.amount)} · ${parsed.category}. Periksa sebelum simpan."
             }
+            Toast.makeText(context, feedback, Toast.LENGTH_LONG).show()
         }
     }
+    fun processReceiptUri(uri: Uri) {
+        runCatching { InputImage.fromFilePath(context, uri) }
+            .onSuccess { image ->
+                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                recognizer.process(image)
+                    .addOnSuccessListener { result ->
+                        val parsed = TransactionIntelligence.fromReceipt(result.text)
+                        receiptDraft = true
+                        voiceDraft = parsed.title
+                        parsedAmount = parsed.amount?.toString() ?: ""
+                        initialIncome = false
+                        suggestedCategory = parsed.category
+                        showTransaction = true
+                        val feedback = if (parsed.amount == null) {
+                            "Struk terbaca. Nominal perlu diperiksa dan diisi manual."
+                        } else {
+                            "Struk terbaca · ${parsed.category} · ${rupiah(parsed.amount)}. Periksa sebelum simpan."
+                        }
+                        Toast.makeText(context, feedback, Toast.LENGTH_LONG).show()
+                    }
+                    .addOnFailureListener {
+                        Toast.makeText(context, "Struk tidak dapat dibaca. Coba foto lebih terang dan lurus.", Toast.LENGTH_LONG).show()
+                    }
+                    .addOnCompleteListener {
+                        recognizer.close()
+                        pendingReceiptCameraFile?.delete()
+                        pendingReceiptCameraFile = null
+                    }
+            }
+            .onFailure {
+                pendingReceiptCameraFile?.delete()
+                pendingReceiptCameraFile = null
+                Toast.makeText(context, "Foto tidak dapat dibuka.", Toast.LENGTH_LONG).show()
+            }
+    }
     val receiptLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            runCatching { InputImage.fromFilePath(context, uri) }
-                .onSuccess { image ->
-                    val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-                    recognizer.process(image)
-                        .addOnSuccessListener { result ->
-                            val parsed = TransactionIntelligence.fromReceipt(result.text)
-                            receiptDraft = true
-                            voiceDraft = parsed.title
-                            parsedAmount = parsed.amount?.toString() ?: ""
-                            initialIncome = false
-                            suggestedCategory = parsed.category
-                            showTransaction = true
-                            val feedback = if (parsed.amount == null) {
-                                "Struk terbaca. Nominal perlu diperiksa dan diisi manual."
-                            } else {
-                                "Struk terbaca · ${parsed.category} · ${rupiah(parsed.amount)}. Periksa sebelum simpan."
-                            }
-                            Toast.makeText(context, feedback, Toast.LENGTH_LONG).show()
-                        }
-                        .addOnFailureListener {
-                            Toast.makeText(context, "Struk tidak dapat dibaca. Coba foto yang lebih jelas.", Toast.LENGTH_LONG).show()
-                        }
-                        .addOnCompleteListener { recognizer.close() }
-                }
-                .onFailure {
-                    Toast.makeText(context, "Foto tidak dapat dibuka.", Toast.LENGTH_LONG).show()
-                }
+        if (uri != null) processReceiptUri(uri)
+    }
+    val cameraReceiptLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val uri = pendingReceiptCameraUri
+        pendingReceiptCameraUri = null
+        if (saved && uri != null) {
+            processReceiptUri(uri)
+        } else {
+            pendingReceiptCameraFile?.delete()
+            pendingReceiptCameraFile = null
+            Toast.makeText(context, "Foto struk tidak jadi diambil.", Toast.LENGTH_SHORT).show()
+        }
+    }
+    val launchReceiptCamera: () -> Unit = {
+        runCatching {
+            val folder = File(context.cacheDir, "receipt-captures").apply { mkdirs() }
+            val imageFile = File.createTempFile("arthanesia-receipt-", ".jpg", folder)
+            pendingReceiptCameraFile = imageFile
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", imageFile)
+        }.onSuccess { uri ->
+            pendingReceiptCameraUri = uri
+            cameraReceiptLauncher.launch(uri)
+        }.onFailure {
+            pendingReceiptCameraFile?.delete()
+            pendingReceiptCameraFile = null
+            Toast.makeText(context, "Kamera tidak dapat dibuka. Periksa izin dan aplikasi kamera.", Toast.LENGTH_LONG).show()
         }
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -271,7 +315,8 @@ private fun ArthanesiaApp() {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Ucapkan transaksi, misalnya pemasukan lima ratus ribu rupiah")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Contoh: Pengeluaran lima puluh ribu untuk beli bahan baku")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             }
             runCatching { speechLauncher.launch(intent) }
         }
@@ -423,7 +468,7 @@ private fun ArthanesiaApp() {
                                 },
                                 onAdd = { initialIncome = it; showEntryChooser = true; voiceDraft = ""; parsedAmount = "" },
                                 onVoice = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
-                                onScan = { receiptLauncher.launch("image/*") },
+                                onScan = { showReceiptSourcePicker = true },
                                 onNavigate = { page = it })
                             Page.TRANSACTIONS -> TransactionsScreen(
                                 entries = entries,
@@ -529,8 +574,15 @@ private fun ArthanesiaApp() {
         EntryMethodDialog(
             onDismiss = { showEntryChooser = false },
             onManual = { showEntryChooser = false; receiptDraft = false; voiceDraft = ""; parsedAmount = ""; suggestedCategory = if (initialIncome) "Penjualan" else "Lainnya"; showTransaction = true },
-            onReceipt = { showEntryChooser = false; receiptDraft = false; receiptLauncher.launch("image/*") },
+            onReceipt = { showEntryChooser = false; receiptDraft = false; showReceiptSourcePicker = true },
             onVoice = { showEntryChooser = false; receiptDraft = false; micPermission.launch(Manifest.permission.RECORD_AUDIO) }
+        )
+    }
+    if (showReceiptSourcePicker) {
+        ReceiptSourceDialog(
+            onDismiss = { showReceiptSourcePicker = false },
+            onCamera = { showReceiptSourcePicker = false; launchReceiptCamera() },
+            onGallery = { showReceiptSourcePicker = false; receiptLauncher.launch("image/*") }
         )
     }
     if (showTransaction) {
@@ -1728,6 +1780,39 @@ private fun parseAmountFromText(text: String): Long? {
         if (value != null && value > 0) return value
     }
     return null
+}
+
+@Composable
+private fun ReceiptSourceDialog(
+    onDismiss: () -> Unit,
+    onCamera: () -> Unit,
+    onGallery: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pilih sumber foto struk", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton(onClick = onCamera, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.PhotoCamera, null)
+                    Spacer(Modifier.width(9.dp))
+                    Column(horizontalAlignment = Alignment.Start) {
+                        Text("Buka kamera", fontWeight = FontWeight.SemiBold)
+                        Text("Ambil foto struk secara langsung", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                FilledTonalButton(onClick = onGallery, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.PhotoLibrary, null)
+                    Spacer(Modifier.width(9.dp))
+                    Column(horizontalAlignment = Alignment.Start) {
+                        Text("Pilih dari galeri", fontWeight = FontWeight.SemiBold)
+                        Text("Gunakan foto yang sudah ada di perangkat", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+    )
 }
 
 @Composable

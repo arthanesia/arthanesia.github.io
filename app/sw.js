@@ -1,4 +1,4 @@
-const CACHE = "arthanesia-shell-v7";
+const CACHE = "arthanesia-shell-v8";
 const SHELL = ["/", "/app/", "/ios/", "/download/", "/admin/", "/app/app.webmanifest", "/assets/apple-touch-icon-180.png", "/assets/arthanesia-icon-192.png", "/assets/arthanesia-icon-512.png"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
