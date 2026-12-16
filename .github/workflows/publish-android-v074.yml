@@ -63,7 +63,8 @@ jobs:
         run: gradle --no-daemon -p mobile/android :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease
 
       - name: Verify APK signature
-        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose mobile/android/app/build/outputs/apk/release/app-release.apk
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose mobile/android/app/build/outputs/apk/release/app-release.apk
 
       - name: Prepare public release assets
         shell: bash
