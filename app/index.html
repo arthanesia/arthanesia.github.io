@@ -111,6 +111,72 @@ input,select,textarea{min-height:42px}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* 2026 Arthanesia fintech refresh — shared web, Android webview and iOS PWA direction */
+:root{--ink:#171d42;--muted:#747d9c;--line:#e4e7f6;--purple:#4b55e8;--deep:#202b83;--bg:#f5f6ff;--green:#0b936e;--red:#d64c66;--gold:#b88731;--surface:#fff;--surface-soft:#f9faff;--shadow:0 12px 32px rgba(31,42,110,.065)}
+body{background:radial-gradient(ellipse at 18% 0%,rgba(93,111,255,.07),transparent 34%),var(--bg);color:var(--ink)}
+.top{background:rgba(255,255,255,.94);border-bottom-color:#e5e8f7;box-shadow:0 4px 20px rgba(33,43,112,.04)}
+.brand{letter-spacing:-.45px}.logo{background:linear-gradient(140deg,#7786ff,#3e49d9);box-shadow:0 7px 18px rgba(70,81,220,.22)}
+.layout{grid-template-columns:244px minmax(0,1fr);gap:26px;padding-top:26px}
+.side{background:linear-gradient(165deg,#171e59 0%,#202a79 68%,#2937a1 100%);border:0;border-radius:22px;padding:16px 12px;box-shadow:0 16px 36px rgba(24,31,95,.19);max-height:calc(100vh - 112px);overflow-y:auto}
+.side-brand{display:flex;align-items:center;gap:10px;padding:7px 9px 18px;color:#fff;font-size:16px;font-weight:800;letter-spacing:-.35px}
+.side-brand-mark{width:36px;height:36px;display:grid;place-items:center;background:linear-gradient(140deg,#8c9bff,#4855e8);border-radius:12px;color:#fff;font-size:18px;box-shadow:0 6px 14px #080f4d66}
+.side-brand small{display:block;font-size:8px;letter-spacing:1.1px;color:#aeb8ff;font-weight:700;margin-top:1px}
+.side-label{padding:8px 12px 5px;color:#aab3e9;font-size:9px;font-weight:800;letter-spacing:1px}
+.side .navitem{display:flex;align-items:center;gap:11px;text-align:left;width:100%;min-height:44px;padding:10px 12px;color:#c7cef2;border-radius:12px;font-size:12px;font-weight:650;white-space:nowrap}
+.side .navitem span{width:21px;display:inline-grid;place-items:center;font-size:16px;color:#abb8ff}
+.side .navitem.active,.side .navitem:hover{background:linear-gradient(100deg,#5261ef,#4650d9);color:#fff;box-shadow:0 6px 14px rgba(8,13,64,.23)}
+.side .navitem.active span{color:#fff}
+.side-divider{height:1px;background:#ffffff20;margin:12px 8px 7px}
+.side-note{margin:18px 5px 2px;padding:13px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff0b;color:#fff}
+.side-note strong,.side-note span{display:block}.side-note strong{font-size:11px}.side-note span{font-size:9px;line-height:1.5;color:#c2c9f2;margin-top:5px}
+.content{min-width:0}.heading h1{color:#17204d;font-size:27px;font-weight:780;letter-spacing:-.9px}
+.heading p{color:#7a83a1}.heading .btn.primary{background:linear-gradient(110deg,#5664f0,#3f49d4);border-color:#4653df}
+.cards{gap:14px}.cards .card{border-radius:19px;border-color:#e6e9f7;box-shadow:0 9px 26px rgba(32,43,122,.055)}
+.cards .card:nth-child(3){background:linear-gradient(125deg,#5666f4,#3542c8);border:0;color:#fff;box-shadow:0 10px 24px rgba(62,74,210,.22)}
+.cards .card:nth-child(3) .cardlabel{color:#e0e5ff}.cards .card:nth-child(3) .cardvalue{color:#fff}
+.section{border-color:#e7e9f7;border-radius:19px;box-shadow:0 9px 28px rgba(32,43,122,.045);background:rgba(255,255,255,.94)}
+.secthead h2{color:#1e2757}
+.dashboard-shortcut-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 1px 10px}
+.dashboard-shortcut-head strong{font-size:14px;color:#202956}.dashboard-shortcut-head span{font-size:11px;color:var(--muted)}
+.dashboard-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.shortcut-card{display:flex;align-items:center;gap:11px;min-width:0;text-align:left;padding:13px;border:1px solid #e6e9f7;border-radius:15px;background:#fff;color:var(--ink);box-shadow:0 6px 18px rgba(31,42,110,.035)}
+.shortcut-card:hover{border-color:#c6ccff;background:#fafaff;transform:translateY(-1px)}
+.shortcut-icon{width:37px;height:37px;flex:none;display:grid;place-items:center;border-radius:12px;background:#eef0ff;color:#4d58e7;font-size:19px;font-weight:800}
+.shortcut-card strong,.shortcut-card small{display:block}.shortcut-card strong{font-size:11px;line-height:1.3}.shortcut-card small{font-size:9px;line-height:1.35;color:var(--muted);margin-top:3px}
+.market-grid{gap:12px}.market-card{background:#fafaff;border-color:#e7e9f7;border-radius:15px}
+.fx-rates-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.fx-rate-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:14px;border:1px solid #e7e9f7;border-radius:15px;background:#fff;min-width:0}
+.fx-rate-card.featured{border-color:#cbd0ff;background:linear-gradient(120deg,#f7f7ff,#f0f2ff)}
+.fx-rate-top{display:flex;align-items:center;gap:8px;grid-column:1/-1}
+.rate-code{display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:5px 8px;border-radius:9px;background:#edf0ff;color:#4551d8;font-size:11px;font-weight:850;letter-spacing:.35px}
+.rate-name{font-size:10px;color:var(--muted);font-weight:600;min-width:0}
+.fx-rate-card strong{grid-column:1/-1;font-size:19px;line-height:1.35;letter-spacing:-.45px;color:#222b65;overflow-wrap:anywhere}
+.fx-rate-card small{grid-column:1/-1;font-size:9px;color:var(--muted)}
+.rate-status{display:inline-flex;align-items:center;padding:4px 7px;border-radius:20px;background:#e8f7f1;color:#0d8b68;font-size:8px;font-weight:850;letter-spacing:.4px}
+.rate-status.stale{background:#fff5df;color:#99680b}
+.fx-foot{padding-top:12px;border-top:1px solid #eaecf7}
+.receipt-review{border-radius:17px}.receipt-review-total{color:#2435b4}
+.ai-consent-panel{background:#f8f9ff;border-color:#e2e5fb}
+.tabbar{box-shadow:0 -8px 26px rgba(24,35,95,.075);backdrop-filter:blur(16px)}
+:root[data-theme="dark"] body{background:radial-gradient(ellipse at 14% 0%,#1a2860 0%,transparent 34%),#0b132b;color:var(--ink)}
+:root[data-theme="dark"] .side{background:linear-gradient(165deg,#111942,#18265d 75%,#25347d);box-shadow:0 12px 30px #0005}
+:root[data-theme="dark"] .side .navitem{color:#ccd4ff}
+:root[data-theme="dark"] .heading h1,:root[data-theme="dark"] .secthead h2,:root[data-theme="dark"] .dashboard-shortcut-head strong{color:#f1f3ff}
+:root[data-theme="dark"] .section,:root[data-theme="dark"] .cards .card,:root[data-theme="dark"] .market-card,:root[data-theme="dark"] .shortcut-card{background:#121e3a;border-color:#29365e;color:#edf1ff;box-shadow:0 8px 24px #0002}
+:root[data-theme="dark"] .cards .card:nth-child(3){background:linear-gradient(125deg,#4654cf,#29368f);border:0}
+:root[data-theme="dark"] .shortcut-icon,:root[data-theme="dark"] .rate-code{background:#202e65;color:#b9c5ff}
+:root[data-theme="dark"] .fx-rate-card{background:#142143;border-color:#2a396b}
+:root[data-theme="dark"] .fx-rate-card.featured{background:linear-gradient(120deg,#192958,#1b2854);border-color:#4a5bc3}
+:root[data-theme="dark"] .fx-rate-card strong{color:#eef1ff}
+:root[data-theme="dark"] .fx-rate-card small,:root[data-theme="dark"] .rate-name,:root[data-theme="dark"] .dashboard-shortcut-head span{color:#aab7da}
+:root[data-theme="dark"] .ai-consent-panel{background:#152344;border-color:#2a396b}
+:root[data-theme="dark"] .tabbar{background:rgba(14,25,54,.96);border-color:#28365e}
+@media(max-width:960px){.layout{grid-template-columns:1fr;gap:18px}.side{position:static;display:flex;align-items:center;overflow-x:auto;max-height:none;padding:10px}.side-brand,.side-label,.side-divider,.side-note{display:none}.side .navitem{flex:0 0 auto;width:auto;min-height:40px}.side .navitem span{width:auto}.dashboard-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.wrap{width:calc(100% - 22px)}.top{height:calc(64px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}.layout{padding:15px 0 28px}.side{display:none}.tabbar{display:flex;align-items:stretch;gap:2px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));}.tabbar .navitem{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:49px;padding:4px 2px;border-radius:11px;font-size:17px}.tabbar .navitem small{font-size:9px;font-weight:700}.content{padding-bottom:80px}.heading h1{font-size:23px}.cards{gap:9px}.cards .card{padding:14px}.cardvalue{font-size:19px}.dashboard-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.shortcut-card{padding:11px 9px;gap:8px}.shortcut-icon{width:33px;height:33px}.shortcut-card strong{font-size:10px}.shortcut-card small{font-size:8px}.fx-rates-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-rate-card{padding:12px}.fx-rate-card strong{font-size:16px}.fx-foot{font-size:10px}.section{padding:15px}.authcard{padding:22px}.topright .small{display:none}}
+@media(max-width:390px){.fx-rates-grid{grid-template-columns:1fr}.cards .cardvalue{font-size:17px}.shortcut-card{min-height:65px}}
+@media(prefers-reduced-motion:reduce){.shortcut-card,.fx-rate-card{transition:none!important}}
+
 </style>\n</head>
 <body>
 <header class="top"><div class="wrap" style="display:flex;justify-content:space-between;align-items:center"><a class="brand" href="/" style="text-decoration:none;color:inherit"><span class="logo">A</span>Arthanesia <span class="muted" style="font-weight:500;font-size:12px">/ App</span></a><div class="topright"><button id="themeToggle" class="btn" type="button" aria-label="Ganti tema">☾</button><span id="accountEmail" class="small muted"></span><button id="signOut" class="btn hidden">Keluar</button></div></div></header>
@@ -143,32 +209,53 @@ input,select,textarea{min-height:42px}
 </main>
 <main id="appView" class="wrap hidden">
 <div class="layout">
-<aside class="side no-print">
-<button class="navitem active" data-page="overview">Ringkasan</button>
-<button class="navitem" data-page="transactions">Transaksi</button>
-<button class="navitem" data-page="assistant">Artha AI</button>
-<button class="navitem" data-page="profile">Profil</button>
-
+<aside class="side no-print" aria-label="Navigasi utama">
+<div class="side-brand"><span class="side-brand-mark">A</span><span>Arthanesia<small>FINANCIAL WORKSPACE</small></span></div>
+<div class="side-label">MENU UTAMA</div>
+<button class="navitem active" data-page="overview"><span>◈</span> Ringkasan</button>
+<button class="navitem" data-page="transactions"><span>▤</span> Transaksi</button>
+<button class="navitem" data-page="market"><span>⇄</span> Kurs & pasar</button>
+<button class="navitem" data-page="zakat"><span>✧</span> Zakat</button>
+<button class="navitem" data-page="achievements"><span>🏅</span> Pencapaian</button>
+<button class="navitem" data-page="assistant"><span>✦</span> Artha AI</button>
+<div class="side-divider"></div>
+<div class="side-label">PREFERENSI</div>
+<button class="navitem" data-page="profile"><span>⚙</span> Profil & pengaturan</button>
+<div class="side-note"><strong>Keuangan lebih terarah.</strong><span>Catat, pantau, dan rencanakan dalam satu ruang kerja.</span></div>
 </aside>
 <div class="content">
 <section id="page-overview" class="page">
 <div class="heading"><div><h1>Ringkasan keuangan</h1><p id="workspaceName">Ruang kerja Anda</p></div><button class="btn primary no-print" data-goto="transactions">+ Catat transaksi</button></div>
 <div class="cards"><div class="card"><div class="cardlabel">Pemasukan · IDR</div><div class="cardvalue positive" id="sumIncome">Rp0</div></div><div class="card"><div class="cardlabel">Pengeluaran · IDR</div><div class="cardvalue negative" id="sumExpense">Rp0</div></div><div class="card"><div class="cardlabel">Saldo bersih · IDR</div><div class="cardvalue" id="sumNet">Rp0</div></div></div>
+<div class="dashboard-shortcut-head"><strong>Akses cepat</strong><span>Fitur penting dalam satu sentuhan</span></div>
+<div class="dashboard-shortcuts no-print">
+<button class="shortcut-card" data-goto="transactions" type="button"><span class="shortcut-icon">＋</span><span><strong>Catat transaksi</strong><small>Tambah pemasukan atau pengeluaran</small></span></button>
+<button class="shortcut-card" id="quickScan" type="button"><span class="shortcut-icon">▣</span><span><strong>Pindai struk</strong><small>Ambil total dari foto struk</small></span></button>
+<button class="shortcut-card" id="quickVoice" type="button"><span class="shortcut-icon">●</span><span><strong>VoiceCash</strong><small>Catat transaksi dengan suara</small></span></button>
+<button class="shortcut-card" data-goto="market" type="button"><span class="shortcut-icon">⇄</span><span><strong>Kurs & pasar</strong><small>Lihat nilai tukar dan emas</small></span></button>
+<button class="shortcut-card" data-goto="zakat" type="button"><span class="shortcut-icon">✧</span><span><strong>Kalkulator zakat</strong><small>Nisab dan estimasi zakat</small></span></button>
+<button class="shortcut-card" data-goto="assistant" type="button"><span class="shortcut-icon">✦</span><span><strong>Analisis Artha AI</strong><small>Insight keuangan berbasis cloud</small></span></button>
+</div>
 <section class="section"><div class="secthead"><h2>Arus kas terbaru</h2><span class="small muted" id="syncStamp">Menyinkronkan...</span></div><div id="overviewRows" class="tablewrap"></div></section>
-<section class="section"><div class="secthead"><h2>Pasar & harga emas Indonesia</h2><span class="small muted" id="marketFreshness">Memuat...</span></div>
-<div class="market-grid" id="marketCards"></div>
-<div class="market-tools">
-<div class="fx-widget">
-  <div class="fx-widget-head"><div><strong>Konversi mata uang</strong><div class="small muted" style="margin-top:3px">Kurs indikatif terbaru dari pasar</div></div><button id="fxRefresh" class="btn" type="button">Perbarui kurs</button></div>
-  <div class="fx-fields">
-   <div class="field"><label for="marketCurrency">Dari</label><select id="marketCurrency"><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>SGD</option><option>AUD</option><option>MYR</option><option>IDR</option></select></div>
-   <div class="field"><label for="marketTarget">Ke</label><select id="marketTarget"><option>IDR</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>SGD</option><option>AUD</option><option>MYR</option></select></div>
-   <div class="field"><label for="marketAmount">Jumlah</label><input id="marketAmount" inputmode="decimal" value="1" aria-label="Jumlah yang akan dikonversi"></div>
-   <div class="fx-result"><label>Hasil konversi</label><strong id="marketResult">—</strong><div class="fx-pair-note" id="fxPairNote">Memuat kurs…</div></div>
-  </div>
-  <div class="fx-foot"><span id="marketFxStamp" aria-live="polite">Memuat kurs terbaru…</span><span id="marketSourceNote"><a href="https://exchangerate.dev/" target="_blank" rel="noopener noreferrer">Rates by exchangerate.dev</a></span></div>
- </div>
-</div></section>
+</section>
+<section id="page-market" class="page hidden">
+<div class="heading"><div><h1>Kurs & pasar</h1><p>Nilai tukar indikatif dan harga emas Indonesia, diperbarui dari sumber pasar.</p></div><button id="fxRefresh" class="btn primary no-print" type="button">↻ Perbarui data</button></div>
+<section class="section">
+<div class="secthead"><h2>Harga pasar & emas Indonesia</h2><span class="small muted" id="marketFreshness">Memuat data...</span></div>
+<div class="market-grid" id="marketCards"><div class="market-card"><div class="label">ANTAM · Harga ritel 1 gram</div><div class="value">Memuat...</div><div class="fresh">Harga konsumen</div></div></div>
+</section>
+<section class="section">
+<div class="secthead"><div><h2>Nilai tukar terhadap Rupiah</h2><span class="small muted">Informasi harga untuk 1 unit mata uang asing.</span></div><span class="rate-status">INDIKATIF</span></div>
+<div id="fxRateList" class="fx-rates-grid" aria-live="polite">
+<article class="fx-rate-card"><span class="rate-code">USD</span><span class="rate-name">Dolar Amerika Serikat</span><strong>—</strong><small>1 USD = Rupiah</small></article>
+<article class="fx-rate-card"><span class="rate-code">EUR</span><span class="rate-name">Euro</span><strong>—</strong><small>1 EUR = Rupiah</small></article>
+</div>
+<div class="fx-foot"><span id="marketFxStamp" aria-live="polite">Memuat kurs terbaru...</span><span id="marketSourceNote">Sumber kurs akan ditampilkan di sini.</span></div>
+<p class="small muted" style="margin:12px 0 0">Kurs merupakan referensi indikatif, bukan kuotasi penyelesaian transaksi bank atau kartu. Nilai transaksi yang telah disimpan tetap memakai kurs pada saat pencatatan.</p>
+</section>
+</section>
+<section id="page-zakat" class="page hidden">
+<div class="heading"><div><h1>Kalkulator zakat</h1><p>Pantau nisab emas dan hitung estimasi zakat penghasilan.</p></div></div>
 <section class="section" id="zakatPanel">
 <div class="secthead"><h2>Kalkulator zakat</h2><span class="small muted">Nisab emas · 85 gram</span></div>
 <div class="market-grid">
@@ -184,6 +271,10 @@ input,select,textarea{min-height:42px}
 <div class="market-card"><div class="label">Pemasukan tahun ini</div><div class="value" id="incomeYearValue">Rp0</div><div class="fresh">Nisab Rp91.681.728</div></div>
 <div class="market-card"><div class="label">Estimasi zakat</div><div class="value" id="incomeZakatValue">Rp0</div><div class="fresh" id="incomeZakatStatus">Belum mencapai nisab</div></div>
 </div></div></section>
+</section>
+<section id="page-achievements" class="page hidden">
+<div class="heading"><div><h1>Pencapaian saya</h1><p>Bangun kebiasaan keuangan yang konsisten dan raih level berikutnya.</p></div></div>
+<section class="section"><div class="secthead"><h2>Level & pengalaman</h2><span class="small muted">Berdasarkan aktivitas transaksi</span></div><div id="achievementPanel"></div></section>
 </section>
 <section id="page-transactions" class="page hidden">
 <div class="heading"><div><h1>Buku transaksi</h1><p>Nilai kurs disimpan saat transaksi dibuat.</p></div><div class="actions no-print"><button id="printReport" class="btn">Cetak / PDF</button><button id="exportCsv" class="btn">Ekspor CSV</button></div></div>
@@ -228,12 +319,12 @@ input,select,textarea{min-height:42px}
 <section id="page-profile" class="page hidden">
 <div class="heading"><div><h1>Profil & preferensi</h1><p>Pengaturan ruang kerja akun.</p></div></div>
 <section class="section"><div class="field"><label>Nama pemilik</label><input id="profileName"></div><div class="field"><label>Nama usaha</label><input id="profileBusiness"></div><div class="field"><label>Mata uang default</label><select id="profileCurrency"><option>IDR</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>SGD</option><option>AUD</option><option>MYR</option></select></div><button id="saveProfile" class="btn primary no-print">Simpan profil</button><div id="profileMessage" class="small muted" style="margin-top:10px"></div></section>
-<section class="section"><div class="secthead"><h2>Pengalaman & pencapaian</h2><span class="small muted">Progres aktivitas akun</span></div><div id="achievementPanel"></div></section>
+
 <section class="section"><div class="secthead"><h2>Privasi & AI online</h2></div><p class="small muted">Izin AI disimpan per akun pada perangkat ini. Saat izin dicabut, permintaan AI berikutnya dihentikan. Foto struk dan deskripsi transaksi tidak dikirim.</p><button id="revokeAiConsent" class="btn danger no-print" type="button">Cabut izin analisis AI</button><p id="profileAiConsentStatus" class="small muted" aria-live="polite" style="margin-top:8px">Izin AI belum aktif.</p></section>
 </section>
 </div>
 </div>
-<nav class="tabbar no-print"><button class="navitem active" data-page="overview">Ringkasan</button><button class="navitem" data-page="transactions">Transaksi</button><button class="navitem" data-page="assistant">AI</button><button class="navitem" data-page="profile">Profil</button></nav>
+<nav class="tabbar no-print" aria-label="Navigasi bawah"><button class="navitem active" data-page="overview"><span>⌂</span><small>Beranda</small></button><button class="navitem" data-page="transactions"><span>▤</span><small>Transaksi</small></button><button class="navitem" data-page="market"><span>⇄</span><small>Kurs</small></button><button class="navitem" data-page="assistant"><span>✦</span><small>AI</small></button><button class="navitem" data-page="profile"><span>◉</span><small>Profil</small></button></nav>
 <footer class="footer">Arthanesia</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -279,7 +370,7 @@ function setPage(name){
   activePage=name;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));show("page-"+name);
   document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===name));
   updateAiConsentUI();
-  if(user&&name==="overview")loadMarket({scope:"all",silent:!!market});
+  if(user&&(name==="overview"||name==="market"))loadMarket({scope:"all",silent:!!market});
   if(user&&name==="transactions")loadMarket({scope:"fx",silent:!!market});
   if(name==="assistant"&&user){
    updateAiConsentUI();
@@ -326,7 +417,7 @@ function updateFxPresentation(){
  const fx=market?.fx||{},updated=fx.updatedAt||market?.rateUpdatedAt||"";
  if($("marketFxStamp"))$("marketFxStamp").textContent=(updated?formatMarketTime(updated):"Waktu observasi belum tersedia")+" · "+fxFreshnessLabel();
  if($("marketSourceNote"))$("marketSourceNote").innerHTML=fx.source==="exchangerate.dev"?'<a href="https://exchangerate.dev/" target="_blank" rel="noopener noreferrer">Rates by exchangerate.dev</a> · kurs indikatif, bukan kurs penyelesaian transaksi.':'Sumber cadangan: open.er-api.com · referensi harian.';
- refreshFxLabel();refreshMarketTools();
+ renderFxRates();refreshFxLabel();
 }
 async function loadMarket({scope="all",silent=false}={}){
  if(marketRequest)return marketRequest;
@@ -348,6 +439,7 @@ async function loadMarket({scope="all",silent=false}={}){
   }catch(error){
    $("marketFreshness").textContent=market?"Gagal memperbarui · data terakhir ditampilkan":"Data pasar tidak tersedia";
    if($("marketFxStamp"))$("marketFxStamp").textContent="Tidak dapat memperbarui kurs. "+(market?"Data terakhir tetap ditampilkan.":"Periksa koneksi.");
+   renderFxRates();
    if(!market)$("marketCards").innerHTML='<div class="market-card"><div class="label">Harga pasar</div><div class="value">Belum tersedia</div><div class="fresh">Periksa koneksi</div></div>';
    if(scope==="all")$("goldZakatStatus").textContent=market?"Data harga terakhir tetap digunakan.":(error.message||"Harga emas sementara tidak tersedia.");
    if(scope==="all")renderZakat();
@@ -355,24 +447,22 @@ async function loadMarket({scope="all",silent=false}={}){
  })();return marketRequest;
 }
 function rateToIdr(currency){if(currency==="IDR")return 1;const unitsPerIdr=Number(market?.rates?.[currency]||0);return unitsPerIdr>0?1/unitsPerIdr:0}
-function parseLocalAmount(value){
- let raw=String(value??"").trim().replace(/\s/g,"");
- if(raw.includes(".")&&raw.includes(","))raw=raw.lastIndexOf(",")>raw.lastIndexOf(".")?raw.replace(/\./g,"").replace(",","."):raw.replace(/,/g,"");
- else if(raw.includes(","))raw=raw.replace(",",".");
- const amount=Number(raw);return Number.isFinite(amount)&&amount>=0?amount:0;
+function renderFxRates(){
+ const node=$("fxRateList");if(!node)return;
+ const items=[
+  ["IDR","Rupiah Indonesia"],["USD","Dolar Amerika Serikat"],["EUR","Euro"],
+  ["GBP","Pound sterling"],["JPY","Yen Jepang"],["SGD","Dolar Singapura"],
+  ["AUD","Dolar Australia"],["MYR","Ringgit Malaysia"]
+ ];
+ node.innerHTML=items.map(([code,name])=>{
+  const rate=rateToIdr(code),available=code==="IDR"||rate>0;
+  const value=code==="IDR"?"Rp1":available?money(rate):"Belum tersedia";
+  const detail=code==="IDR"?"Mata uang dasar":available?"1 "+code+" setara dengan":"Sumber belum menyediakan kurs";
+  const stale=Boolean(market?.fx?.stale||market?.fxStale);
+  return '<article class="fx-rate-card '+(code==="USD"?"featured":"")+'"><div class="fx-rate-top"><span class="rate-code">'+escapeHtml(code)+'</span><span class="rate-status '+(stale?"stale":"")+'">'+(code==="IDR"?"DASAR":stale?"TERTUNDA":available?"TERSEDIA":"KOSONG")+'</span></div><span class="rate-name">'+escapeHtml(name)+'</span><strong>'+escapeHtml(value)+'</strong><small>'+escapeHtml(detail)+'</small></article>';
+ }).join("");
 }
-function formatConvertedCurrency(amount,currency){
- if(!Number.isFinite(amount))return "—";if(currency==="IDR")return money(amount);
- return currency+" "+amount.toLocaleString("id-ID",{minimumFractionDigits:0,maximumFractionDigits:2});
-}
-function convertCurrencyByIdrRates(amount,from,to,rates){const fromUnits=from==="IDR"?1:Number(rates?.[from]||0),toUnits=to==="IDR"?1:Number(rates?.[to]||0);return Number.isFinite(amount)&&fromUnits>0&&toUnits>0?amount*toUnits/fromUnits:null;}
-function refreshMarketTools(){
- const from=$("marketCurrency")?.value||"USD",to=$("marketTarget")?.value||"IDR",amount=parseLocalAmount($("marketAmount")?.value||"0"),rates=market?.rates||{};
- const converted=convertCurrencyByIdrRates(amount,from,to,rates),unit=convertCurrencyByIdrRates(1,from,to,rates);
- if($("marketResult"))$("marketResult").textContent=converted===null?"—":formatConvertedCurrency(converted,to);
- if($("fxPairNote"))$("fxPairNote").textContent=unit===null?"Pasangan kurs belum tersedia.":"1 "+from+" = "+formatConvertedCurrency(unit,to);
-}
-async function refreshMarketNow(){const button=$("fxRefresh");if(button.disabled)return;button.disabled=true;button.textContent="Memperbarui…";try{await loadMarket({scope:"fx",silent:true});}finally{button.disabled=false;button.textContent="Perbarui kurs";}}
+async function refreshMarketNow(){const button=$("fxRefresh");if(button.disabled)return;button.disabled=true;button.textContent="Memperbarui…";try{await loadMarket({scope:"all",silent:true});}finally{button.disabled=false;button.textContent="Perbarui data";}}
 function renderZakat(){
  const buyback=Number(market?.antam?.buybackIdrPerGram||0);
  $("goldNisabValue").textContent=buyback?money(buyback*85):"—";
@@ -633,13 +723,17 @@ applyTheme(localStorage.getItem("arthanesia-theme")||"light");
 $("themeToggle").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.goto)));
+
+$("quickScan").addEventListener("click",()=>{setPage("transactions");$("txReceipt").click();});
+$("quickVoice").addEventListener("click",()=>{setPage("transactions");$("voiceEntry").click();});
+
 $("txCurrency").addEventListener("change",refreshFxLabel);
  $("txReceipt").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{await readReceipt(file)}catch(error){smartStatus(error.message||"Struk gagal dibaca.",true)}});
  $("voiceEntry").addEventListener("click",startVoiceEntry);
-$("marketCurrency").addEventListener("change",refreshMarketTools);$("marketTarget").addEventListener("change",refreshMarketTools);$("marketAmount").addEventListener("input",refreshMarketTools);$("fxRefresh").addEventListener("click",refreshMarketNow);
+$("fxRefresh").addEventListener("click",refreshMarketNow);
  $("retryReceipt").addEventListener("click",async()=>{const file=$("txReceipt").files?.[0];if(!file)return;try{await readReceipt(file)}catch(error){smartStatus(error.message||"Pindai ulang gagal.",true)}});
- document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user&&(activePage==="overview"||activePage==="transactions")&&Date.now()-lastFxRequestAt>120000)loadMarket({scope:"fx",silent:true})});
- if(marketRefreshTimer)clearInterval(marketRefreshTimer);marketRefreshTimer=setInterval(()=>{if(!document.hidden&&user&&(activePage==="overview"||activePage==="transactions"))loadMarket({scope:"fx",silent:true})},5*60*1000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user&&(activePage==="overview"||activePage==="market"||activePage==="transactions")&&Date.now()-lastFxRequestAt>120000)loadMarket({scope:activePage==="market"?"all":"fx",silent:true})});
+ if(marketRefreshTimer)clearInterval(marketRefreshTimer);marketRefreshTimer=setInterval(()=>{if(!document.hidden&&user&&(activePage==="overview"||activePage==="market"||activePage==="transactions"))loadMarket({scope:activePage==="market"?"all":"fx",silent:true})},5*60*1000);
 let transactionSearchFrame=0;$("searchTx").addEventListener("input",()=>{if(transactionSearchFrame)cancelAnimationFrame(transactionSearchFrame);transactionSearchFrame=requestAnimationFrame(()=>{transactionSearchFrame=0;render()})});
 $("transactionRows").addEventListener("click",async e=>{
  const b=e.target.closest("[data-delete]");if(!b)return;
@@ -714,7 +808,7 @@ $("askAi").addEventListener("click",()=>{const question=$("aiQuestion").value.tr
 function addBubble(text,who){const div=document.createElement("div");div.className="bubble "+who;div.textContent=text;$("aiMessages").appendChild(div);div.scrollIntoView({block:"nearest"});}
 $("txDate").value=jakartaDateKey(Date.now());
 if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
-setInterval(()=>{if(user&&!document.hidden&&!$("page-overview").classList.contains("hidden"))loadMarket()},5*60*1000);
+setInterval(()=>{if(user&&!document.hidden&&(activePage==="overview"||activePage==="market"))loadMarket({scope:activePage==="market"?"all":"fx",silent:true})},5*60*1000);
 document.addEventListener("visibilitychange",()=>{if(user&&!document.hidden&&!$("page-overview").classList.contains("hidden"))loadMarket()});
 sb?.auth.onAuthStateChange(handleAuthStateChange);
 })();
