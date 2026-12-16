@@ -285,7 +285,7 @@ private fun ArthanesiaApp() {
         runCatching {
             val folder = File(context.cacheDir, "receipt-captures").apply { mkdirs() }
             val imageFile = File.createTempFile("arthanesia-receipt-", ".jpg", folder)
-            FileProvider.getUriForFile(context, "\${context.packageName}.fileprovider", imageFile)
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", imageFile)
         }.onSuccess { uri ->
             pendingReceiptCameraUri = uri
             cameraReceiptLauncher.launch(uri)
@@ -1762,6 +1762,39 @@ private fun parseAmountFromText(text: String): Long? {
         if (value != null && value > 0) return value
     }
     return null
+}
+
+@Composable
+private fun ReceiptSourceDialog(
+    onDismiss: () -> Unit,
+    onCamera: () -> Unit,
+    onGallery: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pilih sumber foto struk", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton(onClick = onCamera, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.PhotoCamera, null)
+                    Spacer(Modifier.width(9.dp))
+                    Column(horizontalAlignment = Alignment.Start) {
+                        Text("Buka kamera", fontWeight = FontWeight.SemiBold)
+                        Text("Ambil foto struk secara langsung", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                FilledTonalButton(onClick = onGallery, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.PhotoLibrary, null)
+                    Spacer(Modifier.width(9.dp))
+                    Column(horizontalAlignment = Alignment.Start) {
+                        Text("Pilih dari galeri", fontWeight = FontWeight.SemiBold)
+                        Text("Gunakan foto yang sudah ada di perangkat", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+    )
 }
 
 @Composable
