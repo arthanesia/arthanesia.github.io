@@ -369,7 +369,23 @@ function updateAiConsentUI(){
  if($("aiConsent"))$("aiConsent").checked=granted;
  if($("askAi"))$("askAi").disabled=!granted||!user||aiBusy;
  if($("revokeAiConsent"))$("revokeAiConsent").classList.toggle("hidden",!granted);
- if($("profileAiConsentStatus"))$("profileAiConsentStatus").textContent=granted?"Izin AI online aktif untuk akun ini di perangkat ini.":"Izin AI online belum aktif.";
+ if($("profileAiConsentStatus"))$("profileAiConsentStatus").textContent=granted?"Izin AI online aktif untuk akun ini.":"Izin AI online belum aktif.";
+}
+async function persistAccountPreferences(){
+ if(!user||!sb)return;
+ const current=profile||{};
+ const payload={
+  id:user.id,
+  full_name:current.full_name||user.user_metadata?.full_name||"",
+  business_name:current.business_name||user.user_metadata?.business_name||"",
+  base_currency:current.base_currency||"IDR",
+  default_currency:current.default_currency||"IDR",
+  dark_mode:document.documentElement.dataset.theme==="dark",
+  ai_consent:hasAiConsent()
+ };
+ const {error}=await sb.from("profiles").upsert(payload,{onConflict:"id"});
+ if(error)throw error;
+ profile={...current,...payload};
 }
 function setAiConsent(granted){
  const key=aiConsentKey();
@@ -377,6 +393,9 @@ function setAiConsent(granted){
  try{if(granted)localStorage.setItem(key,"true");else localStorage.removeItem(key)}catch(_){msg("aiError","Browser tidak dapat menyimpan pengaturan izin. Periksa pengaturan privasi browser.");return}
  aiAutoRequested=false;
  updateAiConsentUI();
+ persistAccountPreferences().catch(error=>{
+  if($("aiStatus"))$("aiStatus").textContent="Izin tersimpan di perangkat, tetapi belum tersinkron ke cloud: "+(error.message||"coba lagi saat online");
+ });
  if(!granted){
   $("aiMessages").innerHTML='<div class="bubble ai">Izin AI telah dicabut. Tidak ada permintaan baru yang akan dikirim.</div>';
   $("aiStatus").textContent="Izin dicabut. Analisis AI online berhenti sampai Anda mengaktifkannya kembali.";
@@ -678,11 +697,15 @@ function startVoiceEntry(){const Speech=window.SpeechRecognition||window.webkitS
 async function loadProfile(){
  const {data,error}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
  if(error)throw error;
- profile=data||{id:user.id,full_name:"",business_name:"",base_currency:"IDR",default_currency:"IDR"};
+ profile=data||{id:user.id,full_name:"",business_name:"",base_currency:"IDR",default_currency:"IDR",dark_mode:false,ai_consent:false};
  $("profileName").value=profile.full_name||user.user_metadata?.full_name||"";
  $("profileBusiness").value=profile.business_name||user.user_metadata?.business_name||"";
  $("profileCurrency").value=profile.default_currency||"IDR";
  $("txCurrency").value=profile.default_currency||"IDR";
+ applyTheme(profile.dark_mode===true?"dark":"light",false);
+ const consentKey=aiConsentKey();
+ if(consentKey){try{if(profile.ai_consent===true)localStorage.setItem(consentKey,"true");else localStorage.removeItem(consentKey)}catch(_){}}
+ updateAiConsentUI();
  refreshFxLabel();
  $("workspaceName").textContent=profile.business_name||profile.full_name||"Ruang kerja keuangan";
 }
@@ -787,7 +810,7 @@ $("saveNewPassword").addEventListener("click",async()=>{
  finally{$("saveNewPassword").disabled=false;$("saveNewPassword").textContent="Simpan password baru";}
 });
 $("signOut").addEventListener("click",async()=>{await sb.auth.signOut();user=null;profile=null;rows=[];aiAutoRequested=false;recoveryMode=false;showAuth("Anda sudah keluar.")});
-function applyTheme(theme){const selected=theme==="dark"?"dark":"light";document.documentElement.dataset.theme=selected;localStorage.setItem("arthanesia-theme",selected);$("themeToggle").textContent=selected==="dark"?"☀":"☾";$("themeToggle").setAttribute("aria-label",selected==="dark"?"Aktifkan tema terang":"Aktifkan tema gelap");}
+function applyTheme(theme,persistCloud=true){const selected=theme==="dark"?"dark":"light";document.documentElement.dataset.theme=selected;localStorage.setItem("arthanesia-theme",selected);$("themeToggle").textContent=selected==="dark"?"☀":"☾";$("themeToggle").setAttribute("aria-label",selected==="dark"?"Aktifkan tema terang":"Aktifkan tema gelap");if(persistCloud&&user)persistAccountPreferences().catch(error=>{if($("profileMessage"))$("profileMessage").textContent="Tema tersimpan di perangkat, tetapi belum tersinkron ke cloud: "+(error.message||"coba lagi saat online")})}
 applyTheme(localStorage.getItem("arthanesia-theme")||"light");
 $("themeToggle").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
@@ -842,7 +865,7 @@ $("exportCsv").addEventListener("click",()=>{
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Arthanesia-Pembukuan.csv";a.click();URL.revokeObjectURL(a.href);
 });
 $("saveProfile").addEventListener("click",async()=>{
- const payload={id:user.id,full_name:$("profileName").value.trim(),business_name:$("profileBusiness").value.trim(),base_currency:"IDR",default_currency:$("profileCurrency").value};
+ const payload={id:user.id,full_name:$("profileName").value.trim(),business_name:$("profileBusiness").value.trim(),base_currency:"IDR",default_currency:$("profileCurrency").value,dark_mode:document.documentElement.dataset.theme==="dark",ai_consent:hasAiConsent()};
  const {error}=await sb.from("profiles").upsert(payload,{onConflict:"id"});
  if(error){$("profileMessage").textContent=error.message;return;}
  profile=payload;$("txCurrency").value=payload.default_currency;refreshFxLabel();$("workspaceName").textContent=payload.business_name||payload.full_name;$("profileMessage").textContent="Profil berhasil disimpan.";

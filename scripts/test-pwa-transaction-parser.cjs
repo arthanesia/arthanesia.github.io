@@ -38,13 +38,19 @@ assert.ok(manifest.icons.some(icon => icon.src === "/assets/arthanesia-icon-192.
 assert.ok(manifest.icons.some(icon => icon.src === "/assets/arthanesia-icon-512.png"), "PWA must include a 512px PNG icon");
 
 const sw = fs.readFileSync("app/sw.js", "utf8");
-assert.ok(sw.includes("arthanesia-shell-v8"), "service worker cache must be versioned after the interface refresh");
+assert.ok(sw.includes("arthanesia-shell-v9"), "service worker cache must be versioned after the interface refresh");
 
 const assistantFunction = fs.readFileSync("supabase/functions/artha-assistant/index.ts", "utf8");
 assert.ok(assistantFunction.includes("if (body.consent !== true)"), "AI backend must enforce explicit consent server-side");
 const androidApi = fs.readFileSync("mobile/android/app/src/main/java/id/arthanesia/app/SupabaseApi.kt", "utf8");
 assert.ok(androidApi.includes('.put("consent", true)'), "Android AI requests must send explicit consent");
+const androidDatabase = fs.readFileSync("mobile/android/app/src/main/java/id/arthanesia/app/ArthanesiaDatabase.kt", "utf8");
+assert.ok(androidDatabase.includes("saving_goals_cloud_id_unique") && androidDatabase.includes("cloud_id"), "Android goals must retain stable cloud identifiers across installs");
+assert.ok(androidApi.includes("suspend fun syncGoals") && androidApi.includes("/rest/v1/financial_goals"), "Android saving goals must sync with the existing Supabase goals table");
+assert.ok(androidApi.includes("dark_mode") && androidApi.includes("ai_consent"), "Android profile sync must persist theme and AI consent in Supabase");
 const androidApp = fs.readFileSync("mobile/android/app/src/main/java/id/arthanesia/app/MainActivity.kt", "utf8");
+assert.ok(androidApp.includes("SupabaseApi.syncGoals(active, goals)") && androidApp.includes("Tersinkron ke cloud"), "Android account sync must upload and restore financial goals");
+assert.ok(appScript.includes("persistAccountPreferences") && appScript.includes("dark_mode") && appScript.includes("ai_consent"), "PWA theme and AI consent must be cloud-persisted per account");
 assert.ok(androidApp.includes("aiConsentGranted") && androidApp.includes("ai_consent:"), "Android consent must be persisted per account");
 assert.ok(androidApp.includes('LocalDate.now(ZoneId.of("Asia/Jakarta"))'), "Android default and reporting dates must use Asia/Jakarta");
 assert.ok(androidApp.includes(".addOnCompleteListener {") && androidApp.includes("recognizer.close()"), "Android OCR recognizer must be released after each scan");

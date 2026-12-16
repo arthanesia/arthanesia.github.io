@@ -88,7 +88,9 @@ internal data class MarketData(
 internal data class CloudProfile(
     val fullName: String,
     val businessName: String,
-    val baseCurrency: String
+    val baseCurrency: String,
+    val darkMode: Boolean = false,
+    val aiConsent: Boolean = false
 )
 
 internal data class CloudSession(
@@ -294,7 +296,7 @@ internal object SupabaseApi {
     suspend fun fetchProfile(session: CloudSession): CloudProfile? = withContext(Dispatchers.IO) {
         val result = request(
             "GET",
-            "/rest/v1/profiles?select=full_name,business_name,base_currency,default_currency&id=eq.${session.userId}&limit=1",
+            "/rest/v1/profiles?select=full_name,business_name,base_currency,default_currency,dark_mode,ai_consent&id=eq.${session.userId}&limit=1",
             bearer = session.accessToken
         )
         if (result.code !in 200..299) throw IllegalStateException(errorMessage(result.body, "Profil cloud belum dapat dibaca.", result.code))
@@ -304,13 +306,21 @@ internal object SupabaseApi {
             CloudProfile(
                 fullName = row.optString("full_name"),
                 businessName = row.optString("business_name"),
-                baseCurrency = row.optString("default_currency", row.optString("base_currency", "IDR"))
+                baseCurrency = row.optString("default_currency", row.optString("base_currency", "IDR")),
+                darkMode = row.optBoolean("dark_mode", false),
+                aiConsent = row.optBoolean("ai_consent", false)
             )
         }
     }
 
-    suspend fun saveProfile(session: CloudSession, name: String, business: String, currency: String) =
-        withContext(Dispatchers.IO) {
+    suspend fun saveProfile(
+        session: CloudSession,
+        name: String,
+        business: String,
+        currency: String,
+        darkMode: Boolean,
+        aiConsent: Boolean
+    ) = withContext(Dispatchers.IO) {
             val body = JSONArray().put(
                 JSONObject()
                     .put("id", session.userId)
@@ -318,6 +328,8 @@ internal object SupabaseApi {
                     .put("business_name", business)
                     .put("base_currency", "IDR")
                     .put("default_currency", currency)
+                    .put("dark_mode", darkMode)
+                    .put("ai_consent", aiConsent)
             )
             val result = request(
                 "POST",
@@ -334,7 +346,7 @@ internal object SupabaseApi {
             // Pull first so imported rows can retain their original client_ref before any upsert.
             val response = request(
                 "GET",
-                "/rest/v1/transactions?select=$TRANSACTION_SYNC_SELECT_COLUMNS&order=occurred_at.asc",
+                "/rest/v1/transactions?select=$TRANSACTION_SYNC_SELECT_COLUMNS&user_id=eq.${session.userId}&order=occurred_at.asc",
                 bearer = session.accessToken
             )
             if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body, "Data cloud belum dapat dibaca.", response.code))
@@ -408,6 +420,68 @@ internal object SupabaseApi {
                     "resolution=merge-duplicates,return=minimal"
                 )
                 if (upsert.code !in 200..299) throw IllegalStateException(errorMessage(upsert.body, "Sinkronisasi transaksi gagal.", upsert.code))
+            }
+            merged
+        }
+
+    suspend fun syncGoals(session: CloudSession, local: List<SavingGoal>): List<SavingGoal> =
+        withContext(Dispatchers.IO) {
+            val response = request(
+                "GET",
+                "/rest/v1/financial_goals?select=id,name,target_amount,current_amount,currency,deadline&user_id=eq.${session.userId}&order=created_at.asc",
+                bearer = session.accessToken
+            )
+            if (response.code !in 200..299) {
+                throw IllegalStateException(errorMessage(response.body, "Target cloud belum dapat dibaca.", response.code))
+            }
+
+            val rows = JSONArray(response.body)
+            val merged = mutableListOf<SavingGoal>()
+            val remoteIds = mutableSetOf<String>()
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                val cloudId = row.optString("id")
+                if (cloudId.isBlank()) continue
+                remoteIds += cloudId
+                val deadline = if (row.isNull("deadline")) "Belum ditentukan" else row.optString("deadline")
+                merged += SavingGoal(
+                    name = row.optString("name", "Target keuangan"),
+                    current = row.optDouble("current_amount", 0.0).toLong(),
+                    target = row.optDouble("target_amount", 0.0).toLong(),
+                    due = deadline,
+                    cloudId = cloudId
+                )
+            }
+
+            // Cloud rows are authoritative for previously synced goals. New/offline-only
+            // local goals are appended and uploaded with their stable cloud_id.
+            local.forEach { goal ->
+                if (goal.cloudId !in remoteIds) merged += goal
+            }
+
+            if (merged.isNotEmpty()) {
+                val payload = JSONArray()
+                merged.forEach { goal ->
+                    val deadline = goal.due.takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
+                    payload.put(JSONObject()
+                        .put("id", goal.cloudId)
+                        .put("user_id", session.userId)
+                        .put("name", goal.name)
+                        .put("target_amount", goal.target)
+                        .put("current_amount", goal.current)
+                        .put("currency", "IDR")
+                        .put("deadline", deadline ?: JSONObject.NULL))
+                }
+                val upsert = request(
+                    "POST",
+                    "/rest/v1/financial_goals?on_conflict=id",
+                    payload.toString(),
+                    session.accessToken,
+                    "resolution=merge-duplicates,return=minimal"
+                )
+                if (upsert.code !in 200..299) {
+                    throw IllegalStateException(errorMessage(upsert.body, "Sinkronisasi target gagal.", upsert.code))
+                }
             }
             merged
         }
