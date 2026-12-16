@@ -23,7 +23,7 @@ internal object TransactionIntelligence {
         "(?i)(grand\\s*total|total\\s*(?:bayar|pembayaran|belanja|transaksi|akhir|tagihan|payment|due|payable)|jumlah\\s*(?:bayar|dibayar|pembayaran|tagihan)|amount\\s*(?:due|payable)|net\\s*payable|\\btagihan\\b|\\btotal\\b)"
     )
     private val subtotalLabels = Regex("(?i)(sub\\s*total|subtotal|total\\s*sebelum)")
-    private val numericAmount = Regex("(?i)(?:rp\\.?\\s*|idr\\s*)?([0-9][0-9.,Oo]*)")
+    private val numericAmount = Regex("(?i)(?:rp\\.?\\s*|idr\\s*)?([0-9][0-9.,Oo]*(?:\\s+[0-9]{3})*)")
     private val ignoredReceiptLine = Regex(
         "(?i)(subtotal|sub\\s*total|diskon|discount|ppn|pajak|tax|kembali|change|tunai|cash|debit|kredit|cashier|kasir|invoice|struk|receipt|nomor|no\\.?|telp|telepon|alamat|www\\.|http)"
     )
@@ -36,7 +36,7 @@ internal object TransactionIntelligence {
         val raw = spoken.trim()
         val normalized = raw.lowercase(locale)
         val income = when {
-            listOf("pengeluaran", "keluar", "beli", "membeli", "pembelian", "bayar", "membayar", "belanja", "biaya").any { normalized.contains(it) } -> false
+            listOf("pengeluaran", "pengelaran", "pengeluar", "keluar", "beli", "membeli", "pembelian", "bayar", "membayar", "belanja", "biaya").any { normalized.contains(it) } -> false
             listOf("pemasukan", "pendapatan", "penjualan", "menerima", "terima", "masuk").any { normalized.contains(it) } -> true
             else -> false
         }
@@ -205,11 +205,12 @@ internal object TransactionIntelligence {
 
     private fun cleanVoiceTitle(raw: String): String {
         var value = raw.lowercase(locale)
+        value = value.replace(Regex("(?i)(?:rp\\.?|rupiah|idr)\\s*(?=[0-9])"), " ")
         value = value.replace(Regex("(?i)\\b(?:rp|rupiah|idr)\\b"), " ")
         value = value.replace(Regex("\\b[0-9][0-9.,]*\\b"), " ")
         value = value.replace(Regex("(?i)\\b(?:${numberWords.joinToString("|")})\\b"), " ")
         value = value.replace(
-            Regex("(?i)\\b(pengeluaran|pemasukan|catat|transaksi|sebesar|senilai|sejumlah|nominal|uang|rupiah)\\b"),
+            Regex("(?i)\\b(pengeluaran|pengelaran|pengeluar|pemasukan|catat|catatkan|transaksi|sebesar|senilai|sejumlah|nominal|uang|rupiah|untuk|tolong)\\b"),
             " "
         )
         value = value.replace(Regex("\\s+"), " ").trim(' ', '.', ',', '-', ':')
@@ -233,7 +234,7 @@ internal object TransactionIntelligence {
             } else "Penjualan"
         }
         return when {
-            listOf("bahan baku", "tepung", "terigu", "gula", "beras", "kopi", "susu", "telur", "daging", "sayur", "buah", "bumbu", "kemasan", "plastik", "biji kopi", "roti", "minyak goreng").any { value.contains(it) } -> "Bahan Baku"
+            listOf("bahan baku", "tepung", "terigu", "gandum", "gula", "beras", "kopi", "susu", "telur", "daging", "sayur", "buah", "bumbu", "kemasan", "plastik", "biji kopi", "roti", "minyak goreng").any { value.contains(it) } -> "Bahan Baku"
             listOf("bensin", "solar", "bbm", "transport", "parkir", "tol", "ojek", "grab", "gojek", "kurir", "ongkir").any { value.contains(it) } -> "Transportasi"
             listOf("listrik", "air", "internet", "wifi", "telepon", "pulsa", "gas", "pln").any { value.contains(it) } -> "Utilitas"
             listOf("gaji", "upah", "honor", "lembur", "pegawai", "karyawan").any { value.contains(it) } -> "Gaji"
