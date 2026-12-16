@@ -58,9 +58,9 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlin.math.min
 
-private val Brand = Color(0xFF0070BA)
-private val BrandDark = Color(0xFF003087)
-private val Green = Color(0xFF008A68)
+private val Brand = Color(0xFF4B55E8)
+private val BrandDark = Color(0xFF202B83)
+private val Green = Color(0xFF0B936E)
 private val Red = Color(0xFFD9485F)
 private val Gold = Color(0xFFC58B34)
 private fun rupiah(value: Long): String =
@@ -210,13 +210,13 @@ private fun ArthanesiaApp() {
     val balance = incomeTotal - expenseTotal
     val colors = if (dark) darkColorScheme(
         primary = Color(0xFF63B8EE), secondary = Color(0xFF62D2B0),
-        background = Color(0xFF0C1928), surface = Color(0xFF14263A),
-        onBackground = Color(0xFFF2F7FC), onSurface = Color(0xFFF2F7FC),
-        surfaceVariant = Color(0xFF20364D), onSurfaceVariant = Color(0xFFB8C8D8)
+        background = Color(0xFF0B132B), surface = Color(0xFF141E3D),
+        onBackground = Color(0xFFF2F3FF), onSurface = Color(0xFFF2F3FF),
+        surfaceVariant = Color(0xFF202D53), onSurfaceVariant = Color(0xFFBFC8EA)
     ) else lightColorScheme(
-        primary = Brand, secondary = Green, background = Color(0xFFF5F8FB),
+        primary = Brand, secondary = Green, background = Color(0xFFF5F6FF),
         surface = Color.White, onBackground = Color(0xFF102A43),
-        onSurface = Color(0xFF102A43), surfaceVariant = Color(0xFFEAF3FA),
+        onSurface = Color(0xFF102A43), surfaceVariant = Color(0xFFEFF0FF),
         onSurfaceVariant = if (dark) Color(0xFFB7C9D9) else Color(0xFF60758B)
     )
 
@@ -423,6 +423,7 @@ private fun ArthanesiaApp() {
                                 },
                                 onAdd = { initialIncome = it; showEntryChooser = true; voiceDraft = ""; parsedAmount = "" },
                                 onVoice = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
+                                onScan = { receiptLauncher.launch("image/*") },
                                 onNavigate = { page = it })
                             Page.TRANSACTIONS -> TransactionsScreen(
                                 entries = entries,
@@ -669,7 +670,7 @@ private fun LoginScreen(
 
 @Composable
 private fun WalletLogo(size: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.size(size).background(Brush.linearGradient(listOf(Color(0xFF0070BA), Color(0xFF003087))), RoundedCornerShape(size * .27f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).background(Brush.linearGradient(listOf(Brand, BrandDark)), RoundedCornerShape(size * .27f)), contentAlignment = Alignment.Center) {
         Icon(Icons.Default.AccountBalanceWallet, "Logo Arthanesia", tint = Color.White, modifier = Modifier.size(size * .47f))
     }
 }
@@ -736,7 +737,7 @@ private fun HomeScreen(owner: String, business: String, balance: Long, income: L
     entries: List<MoneyEntry>, syncStatus: String, internetAvailable: Boolean,
     hasCloudSession: Boolean, onRetrySync: () -> Unit, market: MarketData?,
     onRefreshMarket: () -> Unit, onAdd: (Boolean) -> Unit,
-    onVoice: () -> Unit, onNavigate: (Page) -> Unit) {
+    onVoice: () -> Unit, onScan: () -> Unit, onNavigate: (Page) -> Unit) {
     ScreenColumn {
         Column {
             Text("BUSINESS OVERVIEW", fontSize = 9.sp, color = Brand, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
@@ -803,8 +804,8 @@ private fun HomeScreen(owner: String, business: String, balance: Long, income: L
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuickAction("Catat", Icons.Default.Add, Brand, Modifier.weight(1f)) { onAdd(true) }
-            QuickAction("VoiceCash", Icons.Default.Mic, Color(0xFF008A68), Modifier.weight(1f), onVoice)
-            QuickAction("Analitik", Icons.Default.Insights, Green, Modifier.weight(1f)) { onNavigate(Page.ANALYTICS) }
+            QuickAction("Pindai struk", Icons.Default.Receipt, Color(0xFF7A62E8), Modifier.weight(1f), onScan)
+            QuickAction("VoiceCash", Icons.Default.Mic, Green, Modifier.weight(1f), onVoice)
             QuickAction("Tanya AI", Icons.Default.AutoAwesome, Gold, Modifier.weight(1f)) { onNavigate(Page.ASSISTANT) }
         }
         FxConverterCard(market = market, onRefresh = onRefreshMarket)
@@ -841,32 +842,18 @@ private fun HomeScreen(owner: String, business: String, balance: Long, income: L
 
 @Composable
 private fun FxConverterCard(market: MarketData?, onRefresh: () -> Unit) {
-    val currencies = listOf("IDR", "USD", "EUR", "GBP", "JPY", "SGD", "AUD", "MYR")
-    var from by remember { mutableStateOf("USD") }
-    var to by remember { mutableStateOf("IDR") }
-    var amount by remember { mutableStateOf("1") }
-    var fromExpanded by remember { mutableStateOf(false) }
-    var toExpanded by remember { mutableStateOf(false) }
-
-    val fromRate = if (from == "IDR") 1.0 else market?.ratesPerIdr?.get(from) ?: 0.0
-    val toRate = if (to == "IDR") 1.0 else market?.ratesPerIdr?.get(to) ?: 0.0
-    val input = parseCurrencyAmount(amount)
-    val converted = if (fromRate > 0.0 && toRate > 0.0) input * toRate / fromRate else null
-    val formatted = converted?.let { value ->
-        if (to == "IDR") rupiah(value.toLong())
-        else to + " " + NumberFormat.getNumberInstance(Locale("id", "ID")).apply {
-            maximumFractionDigits = 2
-            minimumFractionDigits = 0
-        }.format(value)
-    } ?: "—"
-    val observedAt = market?.fxUpdatedAt?.takeIf { it.isNotBlank() }?.let { value ->
-        runCatching {
-            java.time.Instant.parse(value)
-                .atZone(java.time.ZoneId.of("Asia/Jakarta"))
-                .format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy · HH:mm", Locale("id", "ID"))) + " WIB"
-        }.getOrDefault("Waktu pembaruan belum tersedia")
-    } ?: "Menunggu data kurs"
-
+    val currencies = listOf(
+        "IDR" to "Rupiah Indonesia",
+        "USD" to "Dolar Amerika Serikat",
+        "EUR" to "Euro",
+        "GBP" to "Pound sterling",
+        "JPY" to "Yen Jepang",
+        "SGD" to "Dolar Singapura",
+        "AUD" to "Dolar Australia",
+        "MYR" to "Ringgit Malaysia"
+    )
+    val observedAt = market?.fxUpdatedAt?.takeIf { it.isNotBlank() }?.let(::marketTimestamp)
+        ?: "Menunggu data kurs"
     val sourceLabel = when {
         market == null -> "Menghubungkan ke sumber kurs"
         market.fxStale -> "Data kurs tertunda"
@@ -879,73 +866,70 @@ private fun FxConverterCard(market: MarketData?, onRefresh: () -> Unit) {
         else -> "Kurs indikatif"
     }
 
-    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Konversi mata uang", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("Kurs indikatif terbaru", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Nilai tukar mata uang", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Harga 1 unit mata uang terhadap Rupiah", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                OutlinedButton(onClick = onRefresh, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp)) {
+                OutlinedButton(
+                    onClick = onRefresh,
+                    contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp)
+                ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(5.dp))
                     Text("Perbarui", fontSize = 10.sp)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    OutlinedButton(onClick = { fromExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(from, fontWeight = FontWeight.Bold)
-                        Icon(Icons.Default.ExpandMore, null)
-                    }
-                    DropdownMenu(expanded = fromExpanded, onDismissRequest = { fromExpanded = false }) {
-                        currencies.forEach { code ->
-                            DropdownMenuItem(text = { Text(code) }, onClick = { from = code; fromExpanded = false })
+            currencies.chunked(2).forEach { rowItems ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    rowItems.forEach { (code, name) ->
+                        val unitsPerIdr = if (code == "IDR") 1.0 else market?.ratesPerIdr?.get(code) ?: 0.0
+                        val idrPerUnit = if (code == "IDR") 1.0 else if (unitsPerIdr > 0.0) 1.0 / unitsPerIdr else 0.0
+                        Column(
+                            Modifier.weight(1f)
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(code, color = Brand, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .5.sp)
+                            Text(name, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                if (code == "IDR") "Rp1" else if (idrPerUnit > 0.0) rupiah(idrPerUnit.toLong()) else "Belum tersedia",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(if (code == "IDR") "Mata uang dasar" else "1 $code setara", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                }
-                Icon(Icons.Default.SwapHoriz, contentDescription = "Tukar mata uang", tint = MaterialTheme.colorScheme.primary)
-                Box(Modifier.weight(1f)) {
-                    OutlinedButton(onClick = { toExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(to, fontWeight = FontWeight.Bold)
-                        Icon(Icons.Default.ExpandMore, null)
-                    }
-                    DropdownMenu(expanded = toExpanded, onDismissRequest = { toExpanded = false }) {
-                        currencies.forEach { code ->
-                            DropdownMenuItem(text = { Text(code) }, onClick = { to = code; toExpanded = false })
-                        }
-                    }
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            OutlinedTextField(
-                value = amount,
-                onValueChange = { amount = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' } },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Jumlah " + from) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-            )
-            Column(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(13.dp)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text("HASIL KONVERSI", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = .6.sp)
-                Text(formatted, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-                Text(
-                    if (fromRate > 0.0 && toRate > 0.0) {
-                        "1 " + from + " ≈ " + (if (to == "IDR") rupiah((toRate / fromRate).toLong()) else to + " " + NumberFormat.getNumberInstance(Locale("id", "ID")).format(toRate / fromRate))
-                    } else "Pasangan kurs belum tersedia.",
-                    fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(observedAt, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(sourceLabel + " · bukan kurs transaksi bank/kartu", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    sourceLabel + " · kurs indikatif, bukan kurs penyelesaian transaksi",
+                    fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
 }
-
 @Composable
 private fun QuickAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, modifier: Modifier, onClick: () -> Unit) {
     Card(modifier.clickable(onClick = onClick), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(0.dp)) {
