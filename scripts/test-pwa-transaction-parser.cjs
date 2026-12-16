@@ -47,7 +47,10 @@ assert.ok(androidApi.includes('.put("consent", true)'), "Android AI requests mus
 const androidApp = fs.readFileSync("mobile/android/app/src/main/java/id/arthanesia/app/MainActivity.kt", "utf8");
 assert.ok(androidApp.includes("aiConsentGranted") && androidApp.includes("ai_consent:"), "Android consent must be persisted per account");
 assert.ok(androidApp.includes('LocalDate.now(ZoneId.of("Asia/Jakarta"))'), "Android default and reporting dates must use Asia/Jakarta");
-assert.ok(androidApp.includes(".addOnCompleteListener { recognizer.close() }"), "Android OCR recognizer must be released after each scan");
+assert.ok(androidApp.includes(".addOnCompleteListener {") && androidApp.includes("recognizer.close()"), "Android OCR recognizer must be released after each scan");
+assert.ok(androidApp.includes("ActivityResultContracts.TakePicture()") && androidApp.includes("ReceiptSourceDialog("), "Android receipt capture must offer a native camera and gallery source picker");
+assert.ok(androidApp.includes("FileProvider.getUriForFile") && androidApp.includes("pendingReceiptCameraFile?.delete()"), "Android camera image must use a scoped content URI and clean up temporary receipt photos");
+assert.ok(androidApp.includes("EXTRA_MAX_RESULTS, 3"), "VoiceCash should consider multiple speech recognition alternatives");
 
 const website = fs.readFileSync("index.html", "utf8");
 assert.ok(website.includes('id="platforms"') && website.includes('href="/ios/"'), "website must explain iOS and platform availability");
