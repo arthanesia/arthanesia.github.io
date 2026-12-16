@@ -60,6 +60,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlin.math.min
 import java.io.File
+import java.util.UUID
 
 private val Brand = Color(0xFF4B55E8)
 private val BrandDark = Color(0xFF202B83)
@@ -86,7 +87,7 @@ internal data class MoneyEntry(
     val fxRateToIdr: Double = 1.0,
     val cloudClientRef: String? = null
 )
-internal data class SavingGoal(val name: String, val current: Long, val target: Long, val due: String)
+internal data class SavingGoal(val name: String, val current: Long, val target: Long, val due: String, val cloudId: String = UUID.randomUUID().toString())
 private enum class Page(val label: String) {
     HOME("Beranda"), TRANSACTIONS("Transaksi"), ANALYTICS("Analitik"),
     GOALS("Target"), ZAKAT("Zakat"), TAX("Pajak"), ASSISTANT("Artha AI"), PROFILE("Profil")
@@ -349,6 +350,10 @@ private fun ArthanesiaApp() {
                                 val session = SupabaseApi.signIn(email, password)
                                 appDatabase.bindUnclaimedDataToFirstAccount(session.userId)
                                 val remoteProfile = SupabaseApi.fetchProfile(session)
+                                dark = remoteProfile?.darkMode ?: (appDatabase.setting("dark") == "true")
+                                aiConsentGranted = remoteProfile?.aiConsent ?: (appDatabase.setting("ai_consent:${session.userId}") == "true")
+                                appDatabase.saveSetting("dark", dark.toString())
+                                appDatabase.saveSetting("ai_consent:${session.userId}", aiConsentGranted.toString())
                                 cloudSession = session
                                 sessionStore.save(session)
                                 owner = remoteProfile?.fullName?.ifBlank { appDatabase.setting("owner", email.substringBefore("@")) }
@@ -383,6 +388,7 @@ private fun ArthanesiaApp() {
                                     appDatabase.saveWorkspace(owner, business)
                                     entries = appDatabase.transactions(session.userId)
                                     goals = appDatabase.goals(session.userId)
+                                    aiConsentGranted = appDatabase.setting("ai_consent:${session.userId}") == "true"
                                     cloudSession = session
                                     sessionStore.save(session)
                                     syncStatus = "Akun terhubung · menyinkronkan data"
@@ -542,7 +548,7 @@ private fun ArthanesiaApp() {
         }
     }
 
-    LaunchedEffect(cloudSession?.userId, entries, owner, business, currency, internetAvailable, syncRetryTrigger) {
+    LaunchedEffect(cloudSession?.userId, entries, goals, owner, business, currency, dark, aiConsentGranted, internetAvailable, syncRetryTrigger) {
         val current = cloudSession ?: return@LaunchedEffect
         if (!internetAvailable) {
             syncStatus = "Internet perangkat terputus · data tersimpan lokal"
@@ -555,7 +561,7 @@ private fun ArthanesiaApp() {
                     cloudSession = it
                 }
             } else current
-            SupabaseApi.saveProfile(active, owner, business, currency)
+            SupabaseApi.saveProfile(active, owner, business, currency, dark, aiConsentGranted)
             appDatabase.pendingTransactionDeletions(active.userId).forEach { deletion ->
                 SupabaseApi.deleteTransaction(active, deletion.transactionId, deletion.clientRef)
                 appDatabase.clearPendingTransactionDeletion(deletion.transactionId, active.userId)
@@ -563,7 +569,14 @@ private fun ArthanesiaApp() {
             val merged = SupabaseApi.syncTransactions(active, entries)
             merged.forEach { appDatabase.saveTransaction(it, active.userId) }
             entries = appDatabase.transactions(active.userId)
-            syncStatus = "Tersinkron ke cloud · ${entries.size} transaksi"
+
+            val mergedGoals = SupabaseApi.syncGoals(active, goals)
+            mergedGoals.forEach { appDatabase.saveGoal(it, active.userId) }
+            goals = appDatabase.goals(active.userId)
+
+            appDatabase.saveSetting("dark", dark.toString())
+            appDatabase.saveSetting("ai_consent:${active.userId}", aiConsentGranted.toString())
+            syncStatus = "Tersinkron ke cloud · ${entries.size} transaksi · ${goals.size} target"
         } catch (e: Exception) {
             syncStatus = e.message?.takeIf { it.isNotBlank() }
                 ?: "Sinkronisasi cloud gagal. Data tetap tersimpan di perangkat."
